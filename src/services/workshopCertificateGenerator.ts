@@ -1,13 +1,12 @@
 /**
- * Certificate of Participation Generator for DevFest 2026
- * Hosted by: GDG Windsor
- * Supported by: GDG Cloud Toronto
+ * Certificate of Participation Generator
+ * Hosted by: GDG Cloud Toronto
  * 
  * Signature Authorities:
- * - Host: Ali El-Sharif (Organizer, GDG Windsor) [Digital Name Print]
- * - Supported by: Vimal (Organizer, GDG Cloud Toronto) [Digital Name Print]
+ * - Organizer: Ramkumar Arun (Organizer, GDG Cloud Toronto) [Digital Name Print]
+ * - Organizer: Vimal (Organizer, GDG Cloud Toronto) [Digital Name Print]
  * 
- * Workshop: "Google AI Studio - Prompt Design:  Hands-on Technical Workshop & Code Lab"
+ * Workshop: "Google GenAI and Agentic AI Workshop"
  */
 
 export interface WorkshopCertificateData {
@@ -21,7 +20,7 @@ export interface WorkshopCertificateData {
   downloadUrl?: string;
 }
 
-export const DEFAULT_WORKSHOP_NAME = "Google AI Studio - Prompt Design:  Hands-on Technical Workshop & Code Lab";
+export const DEFAULT_WORKSHOP_NAME = "Google GenAI and Agentic AI Workshop";
 
 /**
  * Builds a standards-compliant PDF 1.4 wrapping a high-resolution JPEG image
@@ -68,8 +67,8 @@ function buildPdfFromJpeg(jpegBytes: Uint8Array, widthPx: number, heightPx: numb
 }
 
 /**
- * Renders the certificate onto a 300 DPI Canvas (2480 x 1754 px) with the exact
- * GDG Windsor DevFest logo, Google 4-color borders, participant name, workshop title,
+ * Renders the certificate onto a 300 DPI Canvas (2480 x 1754 px) with the official
+ * GDG Cloud Toronto logo, Google 4-color borders, participant name, workshop title,
  * and dual digital name prints.
  */
 export async function renderCertificateToCanvas(cert: WorkshopCertificateData): Promise<HTMLCanvasElement> {
@@ -83,10 +82,10 @@ export async function renderCertificateToCanvas(cert: WorkshopCertificateData): 
   if (!ctx) throw new Error('Failed to create canvas context');
 
   const workshopName = cert.workshopTitle || DEFAULT_WORKSHOP_NAME;
-  const participantName = cert.participantName || 'DevFest Attendee';
+  const participantName = cert.participantName || 'Workshop Attendee';
   const token = cert.token || 'GDG-TOKEN';
-  const credentialId = cert.credentialId || `GDG-WSR-${token}`;
-  const issueDate = cert.issueDate || 'November 21, 2026';
+  const credentialId = cert.credentialId || `GDG-TOR-${token}`;
+  const issueDate = cert.issueDate || 'November 28, 2026';
 
   // 1. Soft warm background
   ctx.fillStyle = '#FAFBFD';
@@ -115,73 +114,72 @@ export async function renderCertificateToCanvas(cert: WorkshopCertificateData): 
   ctx.lineWidth = 1.5;
   ctx.strokeRect(80, 80, width - 160, height - 160);
 
-  // 4. Draw Logo
+  // 4. Draw Official GDG Cloud Toronto Logo
   try {
     const logoImg = new Image();
     logoImg.crossOrigin = 'anonymous';
     await new Promise<void>((resolve) => {
       logoImg.onload = () => resolve();
       logoImg.onerror = () => resolve();
-      logoImg.src = '/images/gdg-windsor-devfest-2026.png';
+      logoImg.src = '/images/gdg-cloud-toronto-logo.png';
     });
 
     if (logoImg.naturalWidth > 0) {
-      // Logo aspect ratio is roughly 2.6:1
-      const logoW = 500;
-      const logoH = (logoW / logoImg.naturalWidth) * logoImg.naturalHeight;
-      const logoX = (width - logoW) / 2;
-      const logoY = 110;
-      ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
+      // Logo is square 1024x1024
+      const logoSize = 190;
+      const logoX = (width - logoSize) / 2;
+      const logoY = 95;
+      ctx.drawImage(logoImg, logoX, logoY, logoSize, logoSize);
     }
   } catch (e) {
     console.warn('Logo image rendering fallback:', e);
   }
 
-  // 5. Host & Supporter Banner
+  // 5. Host Banner
   ctx.textAlign = 'center';
   ctx.font = 'bold 24px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#475569';
-  ctx.fillText('HOSTED BY GDG WINDSOR  •  SUPPORTED BY GDG CLOUD TORONTO', width / 2, 330);
+  ctx.fillText('HOSTED BY GDG CLOUD TORONTO', width / 2, 325);
 
   // 6. Certificate Title
   ctx.font = '800 58px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#1A73E8';
-  ctx.fillText('CERTIFICATE OF PARTICIPATION', width / 2, 400);
+  ctx.fillText('CERTIFICATE OF PARTICIPATION', width / 2, 390);
 
   // Blue Accent Divider
   ctx.fillStyle = '#1A73E8';
-  ctx.fillRect(width / 2 - 90, 420, 180, 5);
+  ctx.fillRect(width / 2 - 90, 410, 180, 5);
 
   // 7. "This certificate is proudly presented to"
   ctx.font = 'italic 28px Georgia, serif';
   ctx.fillStyle = '#64748B';
-  ctx.fillText('This certificate is proudly presented to', width / 2, 480);
+  ctx.fillText('This certificate is proudly presented to', width / 2, 465);
 
   // 8. Participant Name (Bold, large typography)
   ctx.font = 'bold 72px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#0F172A';
-  ctx.fillText(participantName, width / 2, 575);
+  ctx.fillText(participantName, width / 2, 555);
 
   // Name underline
   const nameWidth = ctx.measureText(participantName).width;
   ctx.strokeStyle = '#CBD5E1';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(width / 2 - nameWidth / 2 - 30, 600);
-  ctx.lineTo(width / 2 + nameWidth / 2 + 30, 600);
+  ctx.moveTo(width / 2 - nameWidth / 2 - 30, 580);
+  ctx.lineTo(width / 2 + nameWidth / 2 + 30, 580);
   ctx.stroke();
 
   // 9. Participation Statement
   ctx.font = '400 27px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#334155';
-  ctx.fillText('for active participation in DevFest 2026, exploring frontier AI, cloud computing, and developer technologies,', width / 2, 660);
-  ctx.fillText('hosted by Google Developer Groups (GDG) Windsor and supported by Google Developer Groups (GDG) Cloud Toronto.', width / 2, 700);
+  ctx.fillText('for active participation in Google Developer Group Cloud Toronto Workshop, exploring frontier AI, cloud computing, and developer technologies,', width / 2, 640);
+  ctx.fillText('hosted by Google Developer Groups (GDG) Cloud Toronto.', width / 2, 680);
 
   // 10. Workshop Name Box (Pill Box)
   const pillW = 1650;
   const pillH = 76;
   const pillX = (width - pillW) / 2;
-  const pillY = 745;
+  const pillY = 725;
 
   ctx.fillStyle = '#FFFFFF';
   ctx.strokeStyle = '#CBD5E1';
@@ -204,13 +202,13 @@ export async function renderCertificateToCanvas(cert: WorkshopCertificateData): 
   // Event Date & Chapter Meta
   ctx.font = '600 23px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#64748B';
-  ctx.fillText(`DevFest 2026  •  Issued ${issueDate}`, width / 2, 865);
+  ctx.fillText('Google Developer Google Workshop - Issued November 28, 2026', width / 2, 845);
 
   // 11. Verification Badge Box
   const boxW = 1800;
   const boxH = 220;
   const boxX = (width - boxW) / 2;
-  const boxY = 915;
+  const boxY = 895;
 
   ctx.fillStyle = '#F8FAFC';
   ctx.strokeStyle = '#CBD5E1';
@@ -229,21 +227,21 @@ export async function renderCertificateToCanvas(cert: WorkshopCertificateData): 
   // Green Badge Header
   ctx.font = 'bold 24px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#15803D';
-  ctx.fillText('✓  VERIFIED DEVFEST 2026 PARTICIPANT CREDENTIAL  •  DIGITAL RECORD', boxX + 45, boxY + 50);
+  ctx.fillText('✓  VERIFIED WORKSHOP PARTICIPANT CREDENTIAL  •  DIGITAL RECORD', boxX + 45, boxY + 48);
 
   // Verification Details
   ctx.font = '500 23px "Consolas", "Courier New", monospace';
   ctx.fillStyle = '#334155';
-  ctx.fillText(`Recipient: ${participantName}   |   Verification Token: ${token}`, boxX + 45, boxY + 102);
-  ctx.fillText(`Credential ID: ${credentialId}   |   Host: GDG Windsor   |   Supported by: GDG Cloud Toronto`, boxX + 45, boxY + 148);
+  ctx.fillText(`Recipient: ${participantName}   |   Verification Token: ${token}`, boxX + 45, boxY + 98);
+  ctx.fillText(`Credential ID: ${credentialId}   |   Host: GDG Cloud Toronto`, boxX + 45, boxY + 144);
 
   ctx.font = '400 20px "Consolas", "Courier New", monospace';
   ctx.fillStyle = '#64748B';
-  ctx.fillText(`Digital Verification Portal: gdgcloudtoronto.com`, boxX + 45, boxY + 190);
+  ctx.fillText(`Digital Verification Portal: gdgcloudtoronto.com`, boxX + 45, boxY + 186);
 
   // 12. Signature Authorities (Digital Name Print)
-  // Left: Ali El-Sharif (Organizer, GDG Windsor) [Host Authority]
-  const sigLineY = 1260;
+  // Left: Ramkumar Arun (Organizer, GDG Cloud Toronto)
+  const sigLineY = 1250;
   const sigCol1X = 560;
   const sigCol2X = width / 2;
   const sigCol3X = width - 560;
@@ -264,27 +262,27 @@ export async function renderCertificateToCanvas(cert: WorkshopCertificateData): 
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  // Left Authority: Ali El-Sharif
+  // Left Authority: Ramkumar Arun
   ctx.font = 'bold 32px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#0F172A';
-  ctx.fillText('Ali El-Sharif', sigCol1X, sigLineY + 45);
+  ctx.fillText('Ramkumar Arun', sigCol1X, sigLineY + 45);
 
   ctx.font = '600 24px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#334155';
-  ctx.fillText('Organizer, GDG Windsor', sigCol1X, sigLineY + 80);
+  ctx.fillText('Organizer, GDG Cloud Toronto', sigCol1X, sigLineY + 80);
 
   ctx.font = '500 20px "Consolas", monospace';
   ctx.fillStyle = '#64748B';
-  ctx.fillText('[Host - Digital Name Print]', sigCol1X, sigLineY + 115);
+  ctx.fillText('[Organizer - Digital Name Print]', sigCol1X, sigLineY + 115);
 
   // Center Badge
   ctx.font = '800 28px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#1A73E8';
-  ctx.fillText('DEVFEST 2026', sigCol2X, sigLineY + 30);
+  ctx.fillText('GOOGLE DEVELOPER GROUP', sigCol2X, sigLineY + 30);
 
   ctx.font = '600 22px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#334155';
-  ctx.fillText('GDG Windsor × GDG Cloud Toronto', sigCol2X, sigLineY + 68);
+  ctx.fillText('GDG Cloud Toronto Workshop', sigCol2X, sigLineY + 68);
 
   ctx.font = '20px "Segoe UI", -apple-system, Roboto, sans-serif';
   ctx.fillStyle = '#64748B';
@@ -301,12 +299,12 @@ export async function renderCertificateToCanvas(cert: WorkshopCertificateData): 
 
   ctx.font = '500 20px "Consolas", monospace';
   ctx.fillStyle = '#64748B';
-  ctx.fillText('[Supported by - Digital Name Print]', sigCol3X, sigLineY + 115);
+  ctx.fillText('[Organizer - Digital Name Print]', sigCol3X, sigLineY + 115);
 
   // 13. Bottom Verification Notice
   ctx.font = '20px "Consolas", monospace';
   ctx.fillStyle = '#94A3B8';
-  ctx.fillText(`This certificate can be verified online using verification token ${token} at gdgcloudtoronto.com`, width / 2, 1600);
+  ctx.fillText(`This certificate can be verified online using verification token ${token} at gdgcloudtoronto.com`, width / 2, 1590);
 
   return canvas;
 }
@@ -343,9 +341,9 @@ export async function downloadWorkshopCertificatePdf(cert: WorkshopCertificateDa
     const blob = await generateWorkshopCertificatePdfBlob(cert);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const cleanToken = (cert.token || 'devfest-windsor').replace(/[^a-zA-Z0-9_-]/g, '');
+    const cleanToken = (cert.token || 'gdg-cloud-toronto').replace(/[^a-zA-Z0-9_-]/g, '');
     link.href = url;
-    link.download = `DevFest-Windsor-Certificate-of-Participation-${cleanToken}.pdf`;
+    link.download = `GDG-Cloud-Toronto-Certificate-of-Participation-${cleanToken}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -359,7 +357,7 @@ export async function downloadWorkshopCertificatePdf(cert: WorkshopCertificateDa
 
 /**
  * Opens an A4 landscape print view dialog formatted specifically for certificate printing,
- * with the exact GDG Windsor logo, workshop name, and digital signatures.
+ * with the official GDG Cloud Toronto logo, workshop name, and digital signatures.
  */
 export function printWorkshopCertificate(cert: WorkshopCertificateData): void {
   const printWindow = window.open('', '_blank');
@@ -368,15 +366,15 @@ export function printWorkshopCertificate(cert: WorkshopCertificateData): void {
     return;
   }
 
-  const credId = cert.credentialId || `GDG-WSR-${cert.token}`;
-  const issueDate = cert.issueDate || 'November 21, 2026';
+  const credId = cert.credentialId || `GDG-TOR-${cert.token}`;
+  const issueDate = 'November 28, 2026';
   const workshopName = cert.workshopTitle || DEFAULT_WORKSHOP_NAME;
 
   const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Certificate of Participation - ${cert.participantName} - DevFest 2026</title>
+  <title>Certificate of Participation - ${cert.participantName} - Google Developer Group Cloud Toronto Workshop</title>
   <style>
     @page {
       size: A4 landscape;
@@ -424,8 +422,8 @@ export function printWorkshopCertificate(cert: WorkshopCertificateData): void {
       margin-bottom: 2mm;
     }
     .logo-img {
-      height: 18mm;
-      max-width: 80mm;
+      height: 22mm;
+      width: 22mm;
       object-fit: contain;
     }
     .host-banner {
@@ -496,24 +494,24 @@ export function printWorkshopCertificate(cert: WorkshopCertificateData): void {
     <div class="inner-border">
       <div>
         <div class="logo-container">
-          <img src="/images/gdg-windsor-devfest-2026.png" class="logo-img" alt="GDG Windsor DevFest 2026" />
+          <img src="/images/gdg-cloud-toronto-logo.png" class="logo-img" alt="GDG Cloud Toronto" />
         </div>
-        <div class="host-banner">HOSTED BY GDG WINDSOR • SUPPORTED BY GDG CLOUD TORONTO</div>
+        <div class="host-banner">HOSTED BY GDG CLOUD TORONTO</div>
         <div class="title-main">CERTIFICATE OF PARTICIPATION</div>
         <div class="divider"></div>
         <div class="presented-to">This certificate is proudly presented to</div>
         <div class="name">${cert.participantName}</div>
         <div class="statement">
-          for active participation in <strong>DevFest 2026</strong>, exploring frontier AI, cloud computing, and developer technologies, hosted by <strong>Google Developer Groups (GDG) Windsor</strong> and supported by <strong>Google Developer Groups (GDG) Cloud Toronto</strong>.
+          for active participation in <strong>Google Developer Group Cloud Toronto Workshop</strong>, exploring frontier AI, cloud computing, and developer technologies, hosted by <strong>Google Developer Groups (GDG) Cloud Toronto</strong>.
         </div>
         <div class="workshop-box">${workshopName}</div>
-        <div class="meta-line">DevFest 2026 • Issued ${issueDate}</div>
+        <div class="meta-line">Google Developer Google Workshop - Issued November 28, 2026</div>
       </div>
 
       <div class="verification-box">
         <div class="badge-label">✓ VERIFIED PARTICIPANT CREDENTIAL • DIGITAL VERIFICATION</div>
         <div class="verification-detail">Recipient: <strong>${cert.participantName}</strong> | Verification Token: <strong>${cert.token}</strong></div>
-        <div class="verification-detail">Credential ID: <strong>${credId}</strong> | Host: <strong>GDG Windsor</strong> | Supported by: <strong>GDG Cloud Toronto</strong></div>
+        <div class="verification-detail">Credential ID: <strong>${credId}</strong> | Host: <strong>GDG Cloud Toronto</strong></div>
         <div class="verification-detail">Digital Verification Portal: <strong>gdgcloudtoronto.com</strong></div>
       </div>
 
@@ -521,20 +519,20 @@ export function printWorkshopCertificate(cert: WorkshopCertificateData): void {
         <div class="signatures">
           <div class="sig-col">
             <div class="sig-line"></div>
-            <div class="sig-name">Ali El-Sharif</div>
-            <div class="sig-title">Organizer, GDG Windsor</div>
-            <div class="sig-tag">[Host - Digital Name Print]</div>
+            <div class="sig-name">Ramkumar Arun</div>
+            <div class="sig-title">Organizer, GDG Cloud Toronto</div>
+            <div class="sig-tag">[Organizer - Digital Name Print]</div>
           </div>
           <div class="sig-col">
-            <div style="font-size: 10pt; font-weight: 800; color: #4285F4;">DEVFEST 2026</div>
-            <div style="font-size: 8pt; color: #64748B;">GDG Windsor × GDG Cloud Toronto</div>
+            <div style="font-size: 9.5pt; font-weight: 800; color: #4285F4;">GOOGLE DEVELOPER GROUP</div>
+            <div style="font-size: 8pt; color: #64748B;">GDG Cloud Toronto Workshop</div>
             <div style="font-size: 7.5pt; color: #94A3B8;">Ontario, Canada</div>
           </div>
           <div class="sig-col">
             <div class="sig-line"></div>
             <div class="sig-name">Vimal</div>
             <div class="sig-title">Organizer, GDG Cloud Toronto</div>
-            <div class="sig-tag">[Supported by - Digital Name Print]</div>
+            <div class="sig-tag">[Organizer - Digital Name Print]</div>
           </div>
         </div>
         <div class="footer-note">
@@ -566,7 +564,7 @@ export function getLinkedInCertUrl(cert: WorkshopCertificateData): string {
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: `Certificate of Participation - ${workshopName}`,
-    organizationName: 'Google Developer Groups (GDG) Windsor',
+    organizationName: 'Google Developer Groups (GDG) Cloud Toronto',
     issueYear: '2026',
     issueMonth: '11',
     certUrl: 'https://gdgcloudtoronto.com/#non-devfest-certificates',

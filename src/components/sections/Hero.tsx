@@ -18,6 +18,8 @@ import {
 import { EVENT_DATA } from '../../data/event';
 import { SPEAKERS } from '../../data/speakers';
 import { PARTNERS } from '../../data/partners';
+import { SpeakerSpotlightCard } from './SpeakerSpotlightCard';
+import { SponsorSpotlightCard } from './SponsorSpotlightCard';
 
 interface HeroProps {
   onRegisterClick?: () => void;
@@ -55,10 +57,6 @@ export const Hero: React.FC<HeroProps> = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Repeat partners & speakers list for continuous vertical marquee loop
-  const verticalMarqueeSpeakers = [...SPEAKERS, ...SPEAKERS, ...SPEAKERS, ...SPEAKERS];
-  const verticalMarqueePartners = [...PARTNERS, ...PARTNERS, ...PARTNERS, ...PARTNERS];
-
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center pt-32 sm:pt-36 pb-12 overflow-hidden bg-gradient-to-b from-white via-[#F8F9FA] to-[#F1F3F4]">
       {/* Background ambient lighting effects */}
@@ -68,81 +66,9 @@ export const Hero: React.FC<HeroProps> = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-center">
           
-          {/* Left Column: DevFest Speakers Vertical Scroll */}
+          {/* Left Column: DevFest Featured Speaker Spotlight (Slow Scroll) */}
           <div className="order-2 lg:order-1 lg:col-span-3">
-            <div className="bg-white rounded-3xl p-3 sm:p-4 border border-gray-200 shadow-md relative overflow-hidden flex flex-col h-[480px] sm:h-[540px] lg:h-[620px]">
-              {/* Header */}
-              <div className="flex items-center justify-between gap-1 pb-2.5 mb-2.5 border-b border-gray-100 shrink-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-google-green animate-pulse shrink-0"></span>
-                  <h3 className="font-extrabold text-xs sm:text-sm text-gray-900 tracking-tight truncate">
-                    DevFest Speakers
-                  </h3>
-                </div>
-                <a href="#speakers" className="text-[10px] font-mono text-google-blue hover:underline font-semibold shrink-0">
-                  All Bios →
-                </a>
-              </div>
-
-              {/* Scroll Area */}
-              <div className="relative flex-1 overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-white via-white/80 to-transparent z-10 pointer-events-none"></div>
-                <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-white via-white/80 to-transparent z-10 pointer-events-none"></div>
-
-                <div className="overflow-hidden rounded-2xl bg-gray-50/70 p-1.5 sm:p-2 h-full">
-                  <div className="space-y-2 animate-vertical-marquee hover:[animation-play-state:paused]">
-                    {verticalMarqueeSpeakers.map((sp, idx) => (
-                      <div
-                        key={`hero-sp-${sp.id}-${idx}`}
-                        className="bg-white p-2 rounded-xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-google-blue/40 transition-all group cursor-pointer block"
-                        onClick={() => {
-                          const elem = document.getElementById('speakers');
-                          if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                      >
-                        <div className="flex items-center gap-2 mb-1">
-                          <img
-                            src={sp.photo}
-                            alt={sp.name}
-                            className="w-8 h-8 rounded-lg object-cover border border-gray-200 shrink-0 group-hover:scale-105 transition-transform"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <span className="font-bold text-[11px] sm:text-xs text-gray-900 truncate block group-hover:text-google-blue transition-colors">
-                              {sp.name}
-                            </span>
-                            <span className="text-[9.5px] text-gray-500 block truncate leading-tight">
-                              {sp.organization}
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="text-[9.5px] sm:text-[10px] text-gray-700 font-medium line-clamp-2 leading-tight">
-                          "{sp.sessionTitle}"
-                        </p>
-
-                        <div className="flex items-center justify-between mt-1 pt-1 border-t border-gray-100 text-[8.5px] sm:text-[9px] font-mono text-gray-400">
-                          <span className="text-google-blue font-semibold truncate max-w-[70px]">
-                            {sp.category}
-                          </span>
-                          <span className="shrink-0">{sp.timeSlot.split('–')[0].trim()}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="pt-2 mt-2 flex items-center justify-between text-[11px] text-gray-500 font-mono border-t border-gray-100 shrink-0">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-google-green" />
-                  <span className="text-[10px]">Live Roster</span>
-                </span>
-                <a href="#speakers" className="text-google-blue hover:underline font-semibold text-[10px]">
-                  All Speakers →
-                </a>
-              </div>
-            </div>
+            <SpeakerSpotlightCard />
           </div>
 
           {/* Middle Column: The DevFest 2026 Main Frame */}
@@ -319,74 +245,9 @@ export const Hero: React.FC<HeroProps> = () => {
             </div>
           </div>
 
-          {/* Right Column: Proud Sponsors Vertical Scroll */}
+          {/* Right Column: DevFest Featured Sponsor Spotlight (Slow Scroll) */}
           <div className="order-3 lg:order-3 lg:col-span-3">
-            <div className="bg-white rounded-3xl p-3 sm:p-4 border border-gray-200 shadow-md relative overflow-hidden flex flex-col h-[480px] sm:h-[540px] lg:h-[620px]">
-              {/* Header */}
-              <div className="flex items-center justify-between gap-1 pb-2.5 mb-2.5 border-b border-gray-100 shrink-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Sparkles className="w-3.5 h-3.5 text-google-yellow shrink-0" />
-                  <h3 className="font-extrabold text-xs sm:text-sm text-gray-900 tracking-tight truncate">
-                    Proud Sponsors
-                  </h3>
-                </div>
-                <a href="#sponsors" className="text-[10px] font-mono text-google-blue hover:underline font-semibold shrink-0">
-                  Join →
-                </a>
-              </div>
-
-              {/* Scroll Area */}
-              <div className="relative flex-1 overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-white via-white/80 to-transparent z-10 pointer-events-none"></div>
-                <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-white via-white/80 to-transparent z-10 pointer-events-none"></div>
-
-                <div className="overflow-hidden rounded-2xl bg-gray-50/70 p-1.5 sm:p-2 h-full">
-                  <div className="space-y-2 animate-vertical-marquee-slow hover:[animation-play-state:paused]">
-                    {verticalMarqueePartners.map((partner, idx) => (
-                      <a
-                        key={`hero-p-${partner.name}-${idx}`}
-                        href={partner.website}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bg-white p-2 rounded-xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-google-blue/40 transition-all group cursor-pointer block"
-                      >
-                        <div className="flex items-start justify-between gap-1 mb-1">
-                          <span className="font-bold text-[11px] sm:text-xs text-gray-900 truncate group-hover:text-google-blue transition-colors">
-                            {partner.logoText || partner.name}
-                          </span>
-                          <span 
-                            className="text-[7.5px] font-mono px-1 py-0.2 rounded-full text-white font-bold shrink-0 uppercase"
-                            style={{ backgroundColor: partner.accentColor }}
-                          >
-                            {partner.category}
-                          </span>
-                        </div>
-
-                        <p className="text-[9.5px] sm:text-[10px] text-gray-600 line-clamp-2 leading-tight">
-                          {partner.description}
-                        </p>
-
-                        <div className="flex items-center justify-between mt-1 pt-1 border-t border-gray-100 text-[8.5px] sm:text-[9px] font-mono text-google-blue font-semibold">
-                          <span className="truncate">{partner.name}</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0 ml-1" />
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="pt-2 mt-2 flex items-center justify-between text-[11px] text-gray-500 font-mono border-t border-gray-100 shrink-0">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-google-yellow" />
-                  <span className="text-[10px]">Partners</span>
-                </span>
-                <a href="#sponsors" className="text-google-green hover:underline font-semibold text-[10px]">
-                  Become Sponsor →
-                </a>
-              </div>
-            </div>
+            <SponsorSpotlightCard />
           </div>
 
         </div>

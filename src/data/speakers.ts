@@ -38,7 +38,7 @@ export const SPEAKERS: Speaker[] = [
     timeSlot: '11:45 AM – 12:30 PM',
     room: 'Track 1 — Mini Workshop & Main Stage',
     socials: {
-      linkedin: 'https://www.linkedin.com',
+      linkedin: 'https://www.linkedin.com/in/alansari-ca',
       github: 'https://github.com/Mansari',
     },
     careerHighlights: [
@@ -62,7 +62,7 @@ export const SPEAKERS: Speaker[] = [
     timeSlot: '01:30 PM – 02:10 PM',
     room: 'Track 1 — Auditorium Main Stage',
     socials: {
-      linkedin: 'https://www.linkedin.com',
+      linkedin: 'https://www.linkedin.com/in/gleb-otochkin',
       github: 'https://github.com/glebotochkin',
     },
     careerHighlights: [

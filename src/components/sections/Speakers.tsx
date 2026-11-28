@@ -170,8 +170,30 @@ export const Speakers: React.FC = () => {
                 </span>
 
                 <div className="flex items-center gap-2 text-gray-400">
-                  {speaker.socials.linkedin && <LinkedinIcon size={14} className="hover:text-google-blue" />}
-                  {speaker.socials.github && <GithubIcon size={14} className="hover:text-gray-900" />}
+                  {speaker.socials.linkedin && (
+                    <a
+                      href={speaker.socials.linkedin}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="hover:text-google-blue transition-colors"
+                      title={`${speaker.name} on LinkedIn`}
+                    >
+                      <LinkedinIcon size={15} />
+                    </a>
+                  )}
+                  {speaker.socials.github && (
+                    <a
+                      href={speaker.socials.github}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="hover:text-gray-900 transition-colors"
+                      title={`${speaker.name} on GitHub`}
+                    >
+                      <GithubIcon size={15} />
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -204,6 +226,19 @@ export const Speakers: React.FC = () => {
                       <p className="text-xs text-gray-300">
                         {activeSpeakerModal.role} • <strong className="text-white">{activeSpeakerModal.organization}</strong>
                       </p>
+                      {activeSpeakerModal.socials.linkedin && (
+                        <div className="pt-2">
+                          <a
+                            href={activeSpeakerModal.socials.linkedin}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#0A66C2] hover:bg-[#004182] px-3 py-1 rounded-full shadow-xs transition-colors"
+                          >
+                            <LinkedinIcon size={12} className="text-white" />
+                            <span>{activeSpeakerModal.name.split(' ')[0]} on LinkedIn</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
 

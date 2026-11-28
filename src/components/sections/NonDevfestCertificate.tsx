@@ -38,42 +38,42 @@ const KNOWN_WORKSHOP_RECORDS: Array<{
     name: 'Vimal K',
     token: 'GDG-0B899812',
     email: 'rarunamoorthy@gmail.com',
-    date: 'November 21, 2026',
+    date: 'November 28, 2026',
     workshopTitle: DEFAULT_WORKSHOP_NAME,
   },
   {
     name: 'Vimal K2',
     token: 'GDG-EBAF511E',
     email: 'rarunamoorthy@gmail.com',
-    date: 'November 21, 2026',
+    date: 'November 28, 2026',
     workshopTitle: DEFAULT_WORKSHOP_NAME,
   },
   {
     name: 'Rajal',
     token: 'GDG-C70B8AB9',
     email: 'rarunamoorthy@gmail.com',
-    date: 'November 21, 2026',
+    date: 'November 28, 2026',
     workshopTitle: DEFAULT_WORKSHOP_NAME,
   },
   {
     name: 'pandey',
     token: 'GDG-30CF713E',
     email: 'rarunamoorthy@gmail.com',
-    date: 'November 21, 2026',
+    date: 'November 28, 2026',
     workshopTitle: DEFAULT_WORKSHOP_NAME,
   },
   {
     name: 'ishani',
     token: 'GDG-4CA2754C',
     email: 'rarunamoorthy@gmail.com',
-    date: 'November 21, 2026',
+    date: 'November 28, 2026',
     workshopTitle: DEFAULT_WORKSHOP_NAME,
   },
   {
     name: 'nila',
     token: 'GDG-E424D2C6',
     email: 'rarunamoorthy@gmail.com',
-    date: 'November 21, 2026',
+    date: 'November 28, 2026',
     workshopTitle: DEFAULT_WORKSHOP_NAME,
   },
 ];
@@ -159,9 +159,9 @@ export const NonDevfestCertificate: React.FC = () => {
             : remoteName,
           token: cleanTokenUpper,
           email: localMatch?.email,
-          issueDate: localMatch?.date || 'November 21, 2026',
+          issueDate: localMatch?.date || 'November 28, 2026',
           workshopTitle: localMatch ? localMatch.workshopTitle : DEFAULT_WORKSHOP_NAME,
-          credentialId: `GDG-WSR-${cleanTokenUpper}`,
+          credentialId: `GDG-TOR-${cleanTokenUpper}`,
           verificationHash: `sha256:${cleanTokenUpper.split('-').join('')}99a0b12`,
           downloadUrl: remoteDownloadUrl,
         };
@@ -215,7 +215,7 @@ export const NonDevfestCertificate: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-google-blue/10 border border-google-blue/20 mb-3">
             <GraduationCap className="w-3.5 h-3.5 text-google-blue" />
             <span className="text-xs font-mono font-bold tracking-widest text-google-blue-dark uppercase">
-              DEVFEST 2026 • GDG WINDSOR & GDG CLOUD TORONTO
+              GOOGLE DEVELOPER GROUP CLOUD TORONTO WORKSHOP
             </span>
           </div>
           
@@ -224,7 +224,7 @@ export const NonDevfestCertificate: React.FC = () => {
           </h2>
           
           <p className="text-sm sm:text-base text-gray-600 max-w-2xl mt-3 leading-relaxed mx-auto">
-            Hosted by <strong>GDG Windsor</strong> and supported by <strong>GDG Cloud Toronto</strong>. Enter your full name and the verification token from your confirmation email to verify and render your official digital certificate.
+            Hosted by <strong>GDG Cloud Toronto</strong>. Enter your full name and the verification token from your confirmation email to verify and render your official digital certificate.
           </p>
         </div>
 
@@ -238,12 +238,12 @@ export const NonDevfestCertificate: React.FC = () => {
             {/* Event Logo Preview */}
             <div className="text-center mb-6">
               <img 
-                src="/images/gdg-windsor-devfest-2026.png" 
-                alt="GDG Windsor DevFest 2026" 
-                className="h-16 sm:h-20 object-contain mx-auto"
+                src="/images/gdg-cloud-toronto-logo.png" 
+                alt="GDG Cloud Toronto" 
+                className="h-20 sm:h-24 object-contain mx-auto"
               />
               <span className="text-[11px] font-mono text-gray-500 font-semibold mt-2 block tracking-wider uppercase">
-                Hosted by GDG Windsor • Supported by GDG Cloud Toronto
+                Hosted by GDG Cloud Toronto
               </span>
             </div>
 
@@ -320,7 +320,7 @@ export const NonDevfestCertificate: React.FC = () => {
             <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400 font-mono">
               <span className="flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-google-yellow" />
-                <span>GDG Windsor & GDG Cloud Toronto Collaboration</span>
+                <span>GDG Cloud Toronto Workshop</span>
               </span>
               <span>Online Token Verification</span>
             </div>
@@ -335,19 +335,19 @@ export const NonDevfestCertificate: React.FC = () => {
             {/* Rendered Certificate Frame */}
             <div className="border-4 border-double border-google-blue/30 bg-gradient-to-br from-blue-50/20 via-white to-amber-50/20 p-6 sm:p-10 rounded-2xl relative text-center space-y-5 shadow-sm">
               
-              {/* DevFest 2026 - GDG Windsor Official Logo */}
+              {/* GDG Cloud Toronto Official Logo */}
               <div className="flex items-center justify-center pt-2">
                 <img 
-                  src="/images/gdg-windsor-devfest-2026.png" 
-                  alt="GDG Windsor DevFest 2026" 
+                  src="/images/gdg-cloud-toronto-logo.png" 
+                  alt="GDG Cloud Toronto" 
                   className="h-20 sm:h-24 object-contain mx-auto drop-shadow-xs"
                 />
               </div>
 
-              {/* Host & Supporter Banner */}
+              {/* Host Banner */}
               <div className="space-y-1">
                 <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest font-extrabold text-gray-700 block">
-                  HOSTED BY GDG WINDSOR • SUPPORTED BY GDG CLOUD TORONTO
+                  HOSTED BY GDG CLOUD TORONTO
                 </span>
                 <h3 className="text-xl sm:text-3xl font-extrabold text-google-blue tracking-tight">
                   CERTIFICATE OF PARTICIPATION
@@ -369,7 +369,7 @@ export const NonDevfestCertificate: React.FC = () => {
 
               {/* Statement */}
               <p className="text-xs sm:text-sm text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                for active participation in <strong>DevFest 2026</strong>, exploring frontier AI, cloud computing, and developer technologies, hosted by <strong>Google Developer Groups (GDG) Windsor</strong> and supported by <strong>Google Developer Groups (GDG) Cloud Toronto</strong>.
+                for active participation in <strong>Google Developer Group Cloud Toronto Workshop</strong>, exploring frontier AI, cloud computing, and developer technologies, hosted by <strong>Google Developer Groups (GDG) Cloud Toronto</strong>.
               </p>
 
               {/* Workshop Title */}
@@ -379,7 +379,7 @@ export const NonDevfestCertificate: React.FC = () => {
 
               {/* Event Tag */}
               <div className="text-xs text-gray-500 font-medium font-mono">
-                DevFest 2026 • Issued {verifiedCert.issueDate}
+                Google Developer Google Workshop - Issued {verifiedCert.issueDate}
               </div>
 
               {/* Verification Details Box */}
@@ -387,7 +387,7 @@ export const NonDevfestCertificate: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-google-green font-bold uppercase">
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-google-green" />
-                    <span>VERIFIED DEVFEST 2026 PARTICIPANT CREDENTIAL</span>
+                    <span>VERIFIED WORKSHOP PARTICIPANT CREDENTIAL</span>
                   </span>
                   <span className="text-gray-500 text-[10px]">
                     Digital Record
@@ -401,7 +401,7 @@ export const NonDevfestCertificate: React.FC = () => {
 
                 <div className="text-[10px] text-gray-500 flex flex-wrap items-center justify-between">
                   <span>Credential ID: <strong className="text-gray-700">{verifiedCert.credentialId}</strong></span>
-                  <span>Host: <strong className="text-gray-700">GDG Windsor</strong> | Supported by: <strong className="text-gray-700">GDG Cloud Toronto</strong></span>
+                  <span>Host: <strong className="text-gray-700">GDG Cloud Toronto</strong></span>
                 </div>
 
                 <div className="text-[9.5px] text-gray-400 pt-0.5">
@@ -409,29 +409,29 @@ export const NonDevfestCertificate: React.FC = () => {
                 </div>
               </div>
 
-              {/* Dual Signature Authorities: Host & Supported by */}
+              {/* Dual Signature Authorities: GDG Cloud Toronto Organizers */}
               <div className="pt-6 border-t border-gray-200 grid grid-cols-3 items-end gap-2 text-center">
-                {/* Host: Ali El-Sharif, Organizer, GDG Windsor */}
+                {/* Organizer: Ramkumar Arun, Organizer, GDG Cloud Toronto */}
                 <div className="space-y-1">
                   <div className="w-28 sm:w-40 h-0.5 bg-gray-400 mx-auto"></div>
-                  <span className="block text-xs sm:text-sm font-extrabold text-gray-900">Ali El-Sharif</span>
-                  <span className="block text-[10px] text-gray-700 font-bold font-mono">Organizer, GDG Windsor</span>
-                  <span className="block text-[9px] text-gray-400 font-mono">[Host - Digital Name Print]</span>
+                  <span className="block text-xs sm:text-sm font-extrabold text-gray-900">Ramkumar Arun</span>
+                  <span className="block text-[10px] text-gray-700 font-bold font-mono">Organizer, GDG Cloud Toronto</span>
+                  <span className="block text-[9px] text-gray-400 font-mono">[Organizer - Digital Name Print]</span>
                 </div>
 
                 {/* Center Badge */}
                 <div className="space-y-0.5 pb-1">
-                  <span className="text-[10px] font-bold text-google-blue block font-mono">DEVFEST 2026</span>
-                  <span className="text-[9px] text-gray-600 block">GDG Windsor × GDG Cloud Toronto</span>
+                  <span className="text-[10px] font-bold text-google-blue block font-mono">GOOGLE DEVELOPER GROUP</span>
+                  <span className="text-[9px] text-gray-600 block">GDG Cloud Toronto Workshop</span>
                   <span className="text-[8px] text-gray-400 block font-mono">Ontario, Canada</span>
                 </div>
 
-                {/* Supported by: Vimal, Organizer, GDG Cloud Toronto */}
+                {/* Organizer: Vimal, Organizer, GDG Cloud Toronto */}
                 <div className="space-y-1">
                   <div className="w-28 sm:w-40 h-0.5 bg-gray-400 mx-auto"></div>
                   <span className="block text-xs sm:text-sm font-extrabold text-gray-900">Vimal</span>
                   <span className="block text-[10px] text-gray-700 font-bold font-mono">Organizer, GDG Cloud Toronto</span>
-                  <span className="block text-[9px] text-gray-400 font-mono">[Supported by - Digital Name Print]</span>
+                  <span className="block text-[9px] text-gray-400 font-mono">[Organizer - Digital Name Print]</span>
                 </div>
               </div>
             </div>
