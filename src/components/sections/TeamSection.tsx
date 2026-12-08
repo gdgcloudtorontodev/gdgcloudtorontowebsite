@@ -282,7 +282,7 @@ export const TeamSection: React.FC = () => {
               <span>PASSIONATE ABOUT DEVELOPER COMMUNITIES?</span>
             </div>
             <h4 className="text-xl sm:text-2xl font-bold text-gray-900">
-              Join Our 100+ Organizing & Volunteer Team
+              Join Our 150+ Organizing & Volunteer Team
             </h4>
             <p className="text-xs sm:text-sm text-gray-600 max-w-xl">
               From technical operations and AV production to stage hospitality, workshop TAs, and digital media, help shape DevFest 2026.

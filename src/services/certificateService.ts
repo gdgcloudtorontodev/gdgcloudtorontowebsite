@@ -28,6 +28,7 @@ export interface VerificationResponse {
   success: boolean;
   message: string;
   data?: VerifiedCertificate;
+  certificates?: VerifiedCertificate[];
 }
 
 // DevFest 2026 Official Eventbrite Event ID
@@ -114,7 +115,6 @@ export async function verifyWorkshopCertificate(
 
 /**
  * Validates volunteer credentials with the official hashed crew passphrase via the secure API endpoint.
- * Date-locked to event day December 11, 2026.
  */
 export async function verifyVolunteerCertificate(
   volunteerName: string,

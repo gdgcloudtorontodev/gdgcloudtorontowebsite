@@ -1,2 +1,5 @@
-/api/verify-ticket    /.netlify/functions/verify-ticket    200
-/*                    /index.html                          200
+/api/verify-ticket                 /.netlify/functions/verify-ticket                 200
+/api/verify-workshop-completion    /.netlify/functions/verify-workshop-completion    200
+/api/verify-speaker-certificate    /.netlify/functions/verify-speaker-certificate    200
+/api/verify-sponsor-certificate    /.netlify/functions/verify-sponsor-certificate    200
+/*                                 /index.html                                     200

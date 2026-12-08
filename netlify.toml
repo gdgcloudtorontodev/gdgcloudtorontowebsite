@@ -16,6 +16,21 @@
   status = 200
 
 [[redirects]]
+  from = "/api/verify-workshop-completion"
+  to = "/.netlify/functions/verify-workshop-completion"
+  status = 200
+
+[[redirects]]
+  from = "/api/verify-speaker-certificate"
+  to = "/.netlify/functions/verify-speaker-certificate"
+  status = 200
+
+[[redirects]]
+  from = "/api/verify-sponsor-certificate"
+  to = "/.netlify/functions/verify-sponsor-certificate"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
@@ -28,6 +43,9 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
 
 [[headers]]
   for = "/assets/*"

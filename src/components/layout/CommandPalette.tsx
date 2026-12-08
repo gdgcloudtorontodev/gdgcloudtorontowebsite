@@ -83,11 +83,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { category: 'Experiences', title: 'AI Product Observatory', subtitle: 'Explore frontier AI tools & multi-agent architectures', href: '#ai-observatory', icon: Sparkles, tags: ['ai', 'gemini', 'mcp', 'agents', 'tools'] },
       { category: 'Experiences', title: 'Evolution of Computing', subtitle: '8-Era interactive storytelling landscape from Compute to Frontier', href: '#evolution-of-computing', icon: Compass, tags: ['history', 'eras', 'quantum', 'cloud', 'timeline'] },
       { category: 'Event Sections', title: 'YouTube Video Media Archive', subtitle: 'Watch keynotes, codelabs & podcasts from @gdgcloudtoronto1898', href: '#youtube-media', icon: Tv, tags: ['youtube', 'videos', 'recordings', 'talks', 'watch', 'media'] },
+      { category: 'Event Sections', title: 'Confirmed Speakers for DevFest 2026', subtitle: 'Official 2026 speaker lineup & session announcement cards', href: '#confirmed-speakers', icon: Mic, tags: ['confirmed', 'speakers', '2026', 'naveen', 'agustin', 'brett', 'vinod', 'mohammad', 'gleb', 'anuj', 'punit'] },
       { category: 'Event Sections', title: 'Speaker Gallery', subtitle: 'Meet the confirmed minds building tomorrow', href: '#speakers', icon: Users, tags: ['speakers', 'keynotes', 'experts'] },
       { category: 'Event Sections', title: 'Meet the Team', subtitle: 'Core Organizers & Volunteer Leads', href: '#team', icon: Users, tags: ['team', 'organizers', 'volunteers', 'leads', 'core'] },
       { category: 'Event Sections', title: 'Community Honors & Awards', subtitle: 'Celebrating developers, innovation & volunteer champions', href: '#awards-recognitions', icon: Award, tags: ['awards', 'honors', 'hall of fame'] },
-      { category: 'Event Sections', title: 'My Certificate (DevFest Attendees & Volunteers)', subtitle: 'Download attendee or volunteer leadership certificate PDF', href: '#my-certificate', icon: FileCheck, tags: ['my certificate', 'certificate', 'volunteer', 'participant', 'verify', 'download', 'pdf', 'eventbrite'] },
-      { category: 'Event Sections', title: 'Download Certificate - Non DevFest Event/Workshop', subtitle: 'Claim workshop & community event certificates with email token', href: '#non-devfest-certificates', icon: GraduationCap, tags: ['non devfest certificate', 'workshop', 'study jam', 'token', 'certificate', 'codelab', 'apps script'] },
+      { category: 'Event Sections', title: 'Get my Certificate', subtitle: 'Conference Participant, Workshop Completion, Volunteer, Speaker & Sponsor Appreciation', href: '#my-certificate', icon: FileCheck, tags: ['get my certificate', 'certificate', 'volunteer', 'participant', 'workshop', 'speaker', 'sponsor', 'appreciation', 'verify', 'download', 'pdf', 'eventbrite'] },
       { category: 'Event Sections', title: 'DevFest Archive', subtitle: 'Explore past DevFest chapters (2023–2026) & 2025 Highlights', href: '#archive', icon: BookOpen, tags: ['archive', 'history', '2025', '2024', '2023'] },
     ];
 
@@ -214,7 +214,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   key={`${item.title}-${idx}`}
                   onClick={() => {
                     if (item.href.startsWith('http')) {
-                      window.open(item.href, '_blank');
+                      window.open(item.href, '_blank', 'noopener,noreferrer');
                     } else {
                       onSelectAction(item.href);
                     }

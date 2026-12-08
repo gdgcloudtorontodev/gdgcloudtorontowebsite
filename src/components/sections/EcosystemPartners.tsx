@@ -114,7 +114,7 @@ export const EcosystemPartners: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {PARTNERS.map((p, idx) => (
               <a
                 key={idx}
@@ -133,6 +133,20 @@ export const EcosystemPartners: React.FC = () => {
                     </span>
                     <ExternalLink className="w-4 h-4 text-gray-400 group-hover:text-google-blue transition-colors" />
                   </div>
+
+                  {p.logoUrl && (
+                    <div
+                      className="h-20 rounded-2xl mb-4 p-3 border border-gray-200/80 flex items-center justify-center overflow-hidden shadow-2xs"
+                      style={{ backgroundColor: p.logoBg || '#FFFFFF' }}
+                    >
+                      <img
+                        src={p.logoUrl}
+                        alt={p.name}
+                        className="max-h-full max-w-full object-contain"
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
 
                   <h3 className="text-lg font-bold text-gray-900 group-hover:text-google-blue transition-colors">
                     {p.name}

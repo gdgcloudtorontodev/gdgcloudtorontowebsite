@@ -67,21 +67,21 @@ export const VolunteerRecognition: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-google-red/10 border border-google-red/20 mb-3">
             <Heart className="w-3.5 h-3.5 text-google-red fill-google-red" />
             <span className="text-xs font-mono font-bold tracking-widest text-google-red-dark uppercase">
-              100+ VOLUNTEERS STRONG
+              150+ VOLUNTEERS STRONG
             </span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
             Volunteer Recognition & Awards
           </h2>
           <p className="text-base sm:text-lg text-gray-700 font-medium max-w-2xl mt-3 italic mx-auto">
-            "DevFest 2026 is made possible by 100+ selfless volunteers who dedicate hundreds of hours to build an inspiring, inclusive space for developers in Toronto."
+            "DevFest 2026 is made possible by 150+ selfless volunteers who dedicate hundreds of hours to build an inspiring, inclusive space for developers in Toronto."
           </p>
         </div>
 
-        {/* 100+ Volunteer Impact Metrics */}
+        {/* 150+ Volunteer Impact Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16 max-w-5xl mx-auto">
           <div className="bg-[#F8F9FA] p-5 rounded-2xl border border-gray-200 text-center shadow-xs">
-            <span className="block text-3xl sm:text-4xl font-extrabold text-google-blue font-mono">100+</span>
+            <span className="block text-3xl sm:text-4xl font-extrabold text-google-blue font-mono">150+</span>
             <span className="text-xs font-semibold text-gray-700 mt-1 block">Active Volunteers</span>
             <span className="text-[11px] text-gray-500">Across 6 specialized teams</span>
           </div>
@@ -157,7 +157,7 @@ export const VolunteerRecognition: React.FC = () => {
               Meet the Volunteer Leadership Team
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Representing our cohort of 100+ passionate Toronto community builders
+              Representing our cohort of 150+ passionate Toronto community builders
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -237,7 +237,7 @@ export const VolunteerRecognition: React.FC = () => {
         <div className="bg-gradient-to-r from-google-blue/10 via-google-green/10 to-google-yellow/10 rounded-3xl p-8 border border-gray-200 text-center max-w-3xl mx-auto">
           <HeartHandshake className="w-10 h-10 text-google-blue mx-auto mb-3" />
           <h4 className="text-xl font-bold text-gray-900">
-            Want to Join the 100+ Volunteers Team?
+            Want to Join the 150+ Volunteers Team?
           </h4>
           <p className="text-xs sm:text-sm text-gray-600 max-w-xl mx-auto mt-2 leading-relaxed">
             Gain invaluable event leadership experience, network with speakers and Google engineers, receive exclusive DevFest 2026 swag, and earn a verified Volunteer Leadership Certificate.

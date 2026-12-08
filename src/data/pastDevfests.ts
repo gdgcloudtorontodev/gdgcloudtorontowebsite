@@ -6,7 +6,7 @@ export const PAST_DEVFESTS: PastDevfestYear[] = [
     theme: 'AI × Cloud × Quantum × Infrastructure',
     attendees: '1,500+ Expected',
     speakersCount: 8,
-    highlight: 'Track 1 Conference Hall, premier AI & Cloud keynotes, Google leadership, and 100+ Volunteers.',
+    highlight: 'Track 1 Conference Hall, premier AI & Cloud keynotes, Google leadership, and 150+ Volunteers.',
     keynote: 'The Future of Computing Starts Here: Generative Systems to Autonomous Agents',
     photoGallery: [
       'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80',

@@ -13,7 +13,8 @@ import {
   CheckCircle2,
   Building2,
   Mic,
-  Heart
+  Heart,
+  FileCheck
 } from 'lucide-react';
 import { EVENT_DATA } from '../../data/event';
 import { SPEAKERS } from '../../data/speakers';
@@ -23,9 +24,10 @@ import { SponsorSpotlightCard } from './SponsorSpotlightCard';
 
 interface HeroProps {
   onRegisterClick?: () => void;
+  onOpenCertificatePortal?: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = () => {
+export const Hero: React.FC<HeroProps> = ({ onOpenCertificatePortal }) => {
   // Live Countdown state for Friday, December 11, 2026, 09:30 AM EST
   const [timeLeft, setTimeLeft] = useState({
     days: 0,
@@ -103,18 +105,18 @@ export const Hero: React.FC<HeroProps> = () => {
               {EVENT_DATA.subheadline}
             </p>
 
-            {/* Quick Meta Stats (1,500+ Builders, 4 Speakers, 100+ Volunteers) */}
+            {/* Quick Meta Stats (1,500+ Builders, 8 Confirmed Speakers, 150+ Volunteers) */}
             <div className="grid grid-cols-3 gap-2.5 pt-1 max-w-md w-full mx-auto">
               <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-xs text-center">
                 <span className="block text-lg sm:text-2xl font-bold text-gray-900 font-mono">1,500+</span>
                 <span className="text-[10px] text-gray-500 font-medium">Builders</span>
               </div>
               <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-xs text-center">
-                <span className="block text-lg sm:text-2xl font-bold text-google-blue font-mono">4</span>
-                <span className="text-[10px] text-gray-500 font-medium">Keynote Speakers</span>
+                <span className="block text-lg sm:text-2xl font-bold text-google-blue font-mono">{SPEAKERS.length}</span>
+                <span className="text-[10px] text-gray-500 font-medium">Confirmed Speakers</span>
               </div>
               <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-xs text-center">
-                <span className="block text-lg sm:text-2xl font-bold text-google-red font-mono">100+</span>
+                <span className="block text-lg sm:text-2xl font-bold text-google-red font-mono">150+</span>
                 <span className="text-[10px] text-gray-500 font-medium">Volunteers</span>
               </div>
             </div>
@@ -167,7 +169,7 @@ export const Hero: React.FC<HeroProps> = () => {
               </div>
             </div>
 
-            {/* CTA Group: 5 Primary Hub Action Buttons */}
+            {/* CTA Group: Primary Hub Action Buttons */}
             <div className="space-y-2.5 pt-1 w-full max-w-lg mx-auto">
               {/* Row 1: Tickets & Meetup */}
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
@@ -221,6 +223,24 @@ export const Hero: React.FC<HeroProps> = () => {
                 >
                   <Heart className="w-3.5 h-3.5 text-google-red fill-google-red/20" />
                   <span>Volunteer</span>
+                </a>
+              </div>
+
+              {/* Row 3: Consolidated Get my Certificate Button */}
+              <div className="flex items-center justify-center pt-1">
+                <a
+                  href="#my-certificate"
+                  onClick={(e) => {
+                    if (onOpenCertificatePortal) {
+                      e.preventDefault();
+                      onOpenCertificatePortal();
+                    }
+                  }}
+                  title="Get your DevFest Participant, Workshop Completion, Volunteer, or Speaker Certificate"
+                  className="bg-white hover:bg-gray-50 text-gray-900 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl border border-gray-300 shadow-xs transition-all flex items-center gap-2 hover:border-google-blue"
+                >
+                  <FileCheck className="w-4 h-4 text-google-blue" />
+                  <span>Get my Certificate</span>
                 </a>
               </div>
             </div>

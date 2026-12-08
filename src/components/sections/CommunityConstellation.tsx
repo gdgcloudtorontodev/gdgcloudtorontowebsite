@@ -23,7 +23,7 @@ export const CommunityConstellation: React.FC = () => {
     { id: 'c5', label: 'Punit Solanki', role: 'Lead, AI Solutions Engineer, OMERS', type: 'speaker', color: '#4285F4', x: 86, y: 52 },
     { id: 'c6', label: '1,500+ Attendees', role: 'Developers & Tech Leaders across Canada', type: 'attendee', color: '#34A853', x: 50, y: 54 },
     { id: 'c7', label: 'Vimal & Shweta Shukla', role: 'Co-organizers, GDG Cloud Toronto', type: 'organizer', color: '#EA4335', x: 28, y: 82 },
-    { id: 'c8', label: 'Volunteer Leads & Crew', role: 'Anastasia, Mehul, Aditya & 100+ Volunteers', type: 'volunteer', color: '#FBBC04', x: 72, y: 82 },
+    { id: 'c8', label: 'Volunteer Leads & Crew', role: 'Anastasia, Mehul, Aditya & 150+ Volunteers', type: 'volunteer', color: '#FBBC04', x: 72, y: 82 },
   ];
 
   return (

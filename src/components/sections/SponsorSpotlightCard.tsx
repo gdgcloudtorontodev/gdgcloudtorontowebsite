@@ -194,33 +194,47 @@ export const SponsorSpotlightCard: React.FC = () => {
                 {/* 2. Sponsor Emblem (162px size matching speaker scroll) & Details Below */}
                 <div 
                   className="flex flex-col items-center text-center cursor-pointer group/card my-1"
-                  onClick={() => window.open(partner.website, '_blank')}
+                  onClick={() => window.open(partner.website, '_blank', 'noopener,noreferrer')}
                 >
-                  {/* Emblem sized to 162px x 162px, exactly matching speaker photo */}
+                  {/* Emblem sized for crisp display of sponsor logos and monograms */}
                   <div className="relative shrink-0 mb-2">
-                    <div 
-                      className="w-32 h-32 sm:w-[162px] sm:h-[162px] rounded-3xl p-4 flex flex-col items-center justify-center text-center shadow-xl border-3 border-white ring-4 ring-gray-100 group-hover/card:scale-105 transition-transform relative overflow-hidden bg-white"
-                    >
-                      {/* Ambient background glow matching partner accent color */}
-                      <div 
-                        className="absolute inset-0 opacity-10 pointer-events-none"
-                        style={{ backgroundColor: partner.accentColor }}
-                      ></div>
-                      
-                      <div 
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center text-white mb-2 shadow-sm shrink-0"
-                        style={{ backgroundColor: partner.accentColor }}
+                    {partner.logoUrl ? (
+                      <div
+                        className="w-48 h-28 sm:w-[224px] sm:h-[132px] rounded-3xl p-4 flex items-center justify-center shadow-xl border-3 border-white ring-4 ring-gray-100 group-hover/card:scale-105 transition-transform relative overflow-hidden"
+                        style={{ backgroundColor: partner.logoBg || '#FFFFFF' }}
                       >
-                        <Building2 className="w-5 h-5" />
+                        <img
+                          src={partner.logoUrl}
+                          alt={partner.name}
+                          className="w-full h-full object-contain"
+                          loading="lazy"
+                        />
                       </div>
-
-                      <span 
-                        className="font-black text-sm sm:text-base leading-tight tracking-tight px-1 line-clamp-2"
-                        style={{ color: partner.accentColor }}
+                    ) : (
+                      <div 
+                        className="w-32 h-32 sm:w-[162px] sm:h-[162px] rounded-3xl p-4 flex flex-col items-center justify-center text-center shadow-xl border-3 border-white ring-4 ring-gray-100 group-hover/card:scale-105 transition-transform relative overflow-hidden bg-white"
                       >
-                        {partner.logoText || partner.name}
-                      </span>
-                    </div>
+                        {/* Ambient background glow matching partner accent color */}
+                        <div 
+                          className="absolute inset-0 opacity-10 pointer-events-none"
+                          style={{ backgroundColor: partner.accentColor }}
+                        ></div>
+                        
+                        <div 
+                          className="w-10 h-10 rounded-2xl flex items-center justify-center text-white mb-2 shadow-sm shrink-0"
+                          style={{ backgroundColor: partner.accentColor }}
+                        >
+                          <Building2 className="w-5 h-5" />
+                        </div>
+
+                        <span 
+                          className="font-black text-sm sm:text-base leading-tight tracking-tight px-1 line-clamp-2"
+                          style={{ color: partner.accentColor }}
+                        >
+                          {partner.logoText || partner.name}
+                        </span>
+                      </div>
+                    )}
 
                     <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-google-yellow border-2 border-white shadow-xs flex items-center justify-center">
                       <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
@@ -254,7 +268,7 @@ export const SponsorSpotlightCard: React.FC = () => {
                 {/* 3. Description Focus Box */}
                 <div 
                   className="bg-white p-2.5 sm:p-3 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1 cursor-pointer hover:border-google-blue/50 transition-colors text-center"
-                  onClick={() => window.open(partner.website, '_blank')}
+                  onClick={() => window.open(partner.website, '_blank', 'noopener,noreferrer')}
                 >
                   <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-wider block">
                     PARTNERSHIP FOCUS

@@ -113,6 +113,24 @@ export const SpeakerSpotlightCard: React.FC = () => {
           dot: 'bg-google-green',
           accent: 'text-google-green',
         };
+      case 'Quantum & Compute':
+        return {
+          badge: 'bg-purple-50 text-purple-700 border-purple-200/80',
+          dot: 'bg-purple-600',
+          accent: 'text-purple-700',
+        };
+      case 'Infrastructure':
+        return {
+          badge: 'bg-red-50 text-google-red border-red-200/80',
+          dot: 'bg-google-red',
+          accent: 'text-google-red',
+        };
+      case 'Community':
+        return {
+          badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+          dot: 'bg-indigo-600',
+          accent: 'text-indigo-700',
+        };
       default:
         return {
           badge: 'bg-gray-100 text-gray-700 border-gray-200',
@@ -124,7 +142,7 @@ export const SpeakerSpotlightCard: React.FC = () => {
 
   const handleScrollToSpeakers = (e: React.MouseEvent) => {
     e.preventDefault();
-    const elem = document.getElementById('speakers');
+    const elem = document.getElementById('confirmed-speakers') || document.getElementById('speakers');
     if (elem) {
       elem.scrollIntoView({ behavior: 'smooth' });
     }
@@ -137,44 +155,44 @@ export const SpeakerSpotlightCard: React.FC = () => {
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* Top Header */}
-      <div className="flex items-center justify-between gap-1 pb-2.5 mb-2 border-b border-gray-100 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-google-green animate-pulse shrink-0"></span>
+      <div className="flex items-center justify-between gap-1 pb-2 mb-1.5 border-b border-gray-100 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="w-2 h-2 rounded-full bg-google-green animate-pulse shrink-0"></span>
           <div className="min-w-0">
-            <h3 className="font-extrabold text-xs sm:text-sm text-gray-900 tracking-tight truncate flex items-center gap-1.5">
-              <span>Featured Speaker</span>
+            <h3 className="font-extrabold text-[11px] xl:text-xs text-gray-900 tracking-tight truncate flex items-center gap-1">
+              <span>Featured</span>
               <span className="font-mono text-[10px] text-gray-400 font-semibold">
-                (0{displayIndex + 1}/0{totalSpeakers})
+                ({String(displayIndex + 1).padStart(2, '0')}/{String(totalSpeakers).padStart(2, '0')})
               </span>
             </h3>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* Pause / Live indicator badge */}
           <button
             type="button"
             onClick={() => setIsPaused(!isPaused)}
             title={isPaused ? "Resume auto-scroll" : "Pause auto-scroll"}
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-mono font-semibold transition-colors bg-gray-100 hover:bg-gray-200 text-gray-600"
+            className="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-semibold transition-colors bg-gray-100 hover:bg-gray-200 text-gray-600"
           >
             {isPaused ? (
               <>
                 <Pause className="w-2.5 h-2.5 text-amber-600" />
-                <span className="hidden sm:inline">Paused</span>
+                <span className="hidden xl:inline">Paused</span>
               </>
             ) : (
               <>
                 <Play className="w-2.5 h-2.5 text-google-green fill-google-green" />
-                <span className="hidden sm:inline">Live</span>
+                <span className="hidden xl:inline">Live</span>
               </>
             )}
           </button>
 
           <a 
-            href="#speakers" 
+            href="#confirmed-speakers" 
             onClick={handleScrollToSpeakers}
-            className="text-[10.5px] font-mono text-google-blue hover:underline font-semibold shrink-0"
+            className="text-[10px] font-mono text-google-blue hover:underline font-semibold shrink-0"
           >
             All Bios →
           </a>
@@ -207,32 +225,31 @@ export const SpeakerSpotlightCard: React.FC = () => {
             return (
               <div
                 key={`spotlight-${speaker.id}-${idx}`}
-                className="h-full shrink-0 flex flex-col justify-between py-1 px-0.5 overflow-hidden"
+                className="h-full shrink-0 flex flex-col justify-between py-0.5 px-0.5 overflow-hidden"
               >
                 {/* 1. Category & Track Metadata Header */}
-                <div className="flex items-center justify-between gap-1 mb-2">
-                  <span className={`text-[9.5px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider flex items-center gap-1.5 ${theme.badge}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${theme.dot}`}></span>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider flex items-center gap-1 whitespace-nowrap ${theme.badge}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${theme.dot}`}></span>
                     {speaker.category}
                   </span>
-                  <span className="text-[9.5px] sm:text-[10px] font-mono font-semibold text-gray-400 bg-white px-2 py-0.5 rounded-md border border-gray-200/80">
+                  <span className="text-[9px] font-mono font-semibold text-gray-400 bg-white px-2 py-0.5 rounded-md border border-gray-200/80 whitespace-nowrap">
                     {speaker.sessionType}
                   </span>
                 </div>
 
-                {/* 2. Speaker Photo (Enlarged by 35% to 162px) & Details Below */}
+                {/* 2. Speaker Photo & Details Below */}
                 <div 
-                  className="flex flex-col items-center text-center cursor-pointer group/card my-1"
+                  className="flex flex-col items-center text-center cursor-pointer group/card"
                   onClick={handleScrollToSpeakers}
                 >
-                  {/* Photo enlarged to 162px x 162px (+35% increase from 120px) */}
-                  <div className="relative shrink-0 mb-2">
+                  <div className="relative shrink-0 mb-1.5">
                     <img
                       src={speaker.photo}
                       alt={speaker.name}
-                      className="w-32 h-32 sm:w-[162px] sm:h-[162px] rounded-3xl object-cover border-3 border-white shadow-xl ring-4 ring-gray-100 group-hover/card:scale-105 transition-transform"
+                      className="w-28 h-28 sm:w-[140px] sm:h-[140px] rounded-3xl object-cover border-3 border-white shadow-xl ring-4 ring-gray-100 group-hover/card:scale-105 transition-transform"
                     />
-                    <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-google-green border-2 border-white shadow-xs"></span>
+                    <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-google-green border-2 border-white shadow-xs"></span>
                   </div>
 
                   {/* Name and Details Below Photo */}
@@ -284,38 +301,38 @@ export const SpeakerSpotlightCard: React.FC = () => {
 
                 {/* 3. Session Focus Box */}
                 <div 
-                  className="bg-white p-2.5 sm:p-3 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5 mb-2 cursor-pointer hover:border-google-blue/50 transition-colors"
+                  className="bg-white p-2 sm:p-2.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1 mb-1 cursor-pointer hover:border-google-blue/50 transition-colors"
                   onClick={handleScrollToSpeakers}
                 >
-                  <div className="flex items-center justify-between text-[9.5px] sm:text-[10px] font-mono text-gray-500">
-                    <span className="flex items-center gap-1 text-google-blue font-semibold">
-                      <Clock className="w-3 h-3 text-google-blue" />
+                  <div className="flex items-center justify-between text-[9.5px] font-mono text-gray-500">
+                    <span className="flex items-center gap-1 text-google-blue font-semibold truncate">
+                      <Clock className="w-3 h-3 text-google-blue shrink-0" />
                       <span>{speaker.timeSlot}</span>
                     </span>
-                    <span className="flex items-center gap-1 text-gray-400">
-                      <MapPin className="w-3 h-3 text-google-red" />
-                      <span className="truncate max-w-[110px]">
+                    <span className="flex items-center gap-1 text-gray-400 shrink-0">
+                      <MapPin className="w-3 h-3 text-google-red shrink-0" />
+                      <span className="truncate max-w-[100px]">
                         {speaker.room.replace('Track 1 — ', '')}
                       </span>
                     </span>
                   </div>
 
-                  <h5 className="font-bold text-xs sm:text-[12.5px] text-gray-900 line-clamp-2 leading-snug">
+                  <h5 className="font-bold text-xs text-gray-900 line-clamp-2 leading-snug">
                     "{speaker.sessionTitle}"
                   </h5>
                 </div>
 
                 {/* 4. Bio Snippet */}
-                <p className="text-[10.5px] sm:text-[11px] text-gray-600 leading-relaxed line-clamp-2 italic mb-2 px-1">
+                <p className="text-[10.5px] text-gray-600 leading-snug line-clamp-2 italic mb-1 px-1">
                   "{speaker.bio}"
                 </p>
 
                 {/* 5. Key Expertise Pills */}
-                <div className="flex flex-wrap gap-1 mb-2 px-0.5">
+                <div className="flex flex-wrap gap-1 mb-1 px-0.5">
                   {speaker.expertise.slice(0, 3).map((tag, tIdx) => (
                     <span
                       key={`tag-${speaker.id}-${tIdx}`}
-                      className="text-[9px] sm:text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700 font-medium"
+                      className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700 font-medium"
                     >
                       #{tag}
                     </span>
@@ -326,7 +343,7 @@ export const SpeakerSpotlightCard: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleScrollToSpeakers}
-                  className="w-full bg-gray-50 hover:bg-google-blue hover:text-white text-gray-700 text-xs font-bold py-2 px-3 rounded-xl border border-gray-200 hover:border-google-blue transition-all flex items-center justify-center gap-1.5 group/btn"
+                  className="w-full bg-gray-50 hover:bg-google-blue hover:text-white text-gray-700 text-xs font-bold py-1.5 px-3 rounded-xl border border-gray-200 hover:border-google-blue transition-all flex items-center justify-center gap-1.5 group/btn shrink-0"
                 >
                   <span>Explore Speaker Session</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
@@ -396,7 +413,7 @@ export const SpeakerSpotlightCard: React.FC = () => {
             <span className="text-gray-300 mx-0.5">|</span>
 
             <a 
-              href="#speakers" 
+              href="#confirmed-speakers" 
               onClick={handleScrollToSpeakers}
               className="text-google-blue hover:underline font-semibold text-[10px] ml-1"
             >

@@ -1,261 +1,429 @@
 import { VerifiedCertificate } from './certificateService';
 
-/**
- * Escapes characters for PDF literal strings: (, ), \
- */
-function escapePdfText(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
+function escapeHtml(str: string): string {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function normalizeDisplayText(text: string): string {
+  return String(text || '')
+    .replace(/[\u2014\u2013]/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u00A0/g, ' ');
+}
+
+function buildPdfFromJpeg(jpegBytes: Uint8Array, widthPx: number, heightPx: number): Blob {
+  const pdfWidthPt = 842;
+  const pdfHeightPt = 595;
+
+  const contentStream = `q\n${pdfWidthPt} 0 0 ${pdfHeightPt} 0 0 cm\n/Im1 Do\nQ\n`;
+  const enc = new TextEncoder();
+  const contentStreamLength = enc.encode(contentStream).length;
+  const imageStreamLength = jpegBytes.length;
+
+  const header = `%PDF-1.4\n%\xE2\xE3\xCF\xD3\n`;
+  const obj1 = `1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`;
+  const obj2 = `2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n`;
+  const obj3 = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfWidthPt} ${pdfHeightPt}] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> >>\nendobj\n`;
+  const obj4 = `4 0 obj\n<< /Length ${contentStreamLength} >>\nstream\n${contentStream}endstream\nendobj\n`;
+  const obj5Header = `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageStreamLength} >>\nstream\n`;
+  const obj5Footer = `\nendstream\nendobj\n`;
+
+  const part1 = enc.encode(header + obj1 + obj2 + obj3 + obj4 + obj5Header);
+  const part3 = enc.encode(obj5Footer);
+
+  const offset1 = enc.encode(header).length;
+  const offset2 = offset1 + enc.encode(obj1).length;
+  const offset3 = offset2 + enc.encode(obj2).length;
+  const offset4 = offset3 + enc.encode(obj3).length;
+  const offset5 = offset4 + enc.encode(obj4).length;
+  const offsetEndObj5 =
+    offset5 + enc.encode(obj5Header).length + imageStreamLength + enc.encode(obj5Footer).length;
+
+  const xref =
+    `xref\n0 6\n0000000000 65535 f \n` +
+    `${String(offset1).padStart(10, '0')} 00000 n \n` +
+    `${String(offset2).padStart(10, '0')} 00000 n \n` +
+    `${String(offset3).padStart(10, '0')} 00000 n \n` +
+    `${String(offset4).padStart(10, '0')} 00000 n \n` +
+    `${String(offset5).padStart(10, '0')} 00000 n \n`;
+
+  const trailer = `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${offsetEndObj5}\n%%EOF\n`;
+  const part4 = enc.encode(xref + trailer);
+
+  return new Blob([part1, jpegBytes, part3, part4] as any, { type: 'application/pdf' });
+}
+
+function fitTextFontSize(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  startSize: number,
+  minSize: number,
+  fontWeight: string,
+  fontFamily: string
+): number {
+  let size = startSize;
+  while (size > minSize) {
+    ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+    if (ctx.measureText(text).width <= maxWidth) {
+      return size;
+    }
+    size -= 2;
+  }
+  return minSize;
 }
 
 /**
- * Generates an authentic, high-resolution vector PDF 1.4 certificate document.
- * Returns a Blob with MIME type `application/pdf`.
+ * Renders Conference Participant or Volunteer certificate at 300 DPI (2480 x 1754)
+ * with the official GDG Cloud Toronto logo matching Workshop Completion & Speaker certificates.
  */
-export function generateCertificatePdfBlob(cert: VerifiedCertificate): Blob {
-  // A4 Landscape: 842 pt wide x 595 pt high
-  const width = 842;
-  const height = 595;
+export async function renderCertificateToCanvas(
+  cert: VerifiedCertificate
+): Promise<HTMLCanvasElement> {
+  const width = 2480;
+  const height = 1754;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
 
-  const safeName = escapePdfText(cert.participantName);
-  const safeEmail = escapePdfText(cert.email);
-  const safeOrder = escapePdfText(cert.eventbriteOrderNumber || cert.ticketNumber);
-  const safeCredId = escapePdfText(cert.credentialId);
-  const safeEvent = escapePdfText(cert.event);
-  const safeDate = escapePdfText(cert.issueDate);
-  const safeVenue = escapePdfText(cert.venue || 'Toronto Pavilion, Toronto, Canada');
-  const safeHash = escapePdfText(cert.verificationHash.slice(0, 32));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to create canvas context');
+
   const isVolunteer = cert.recipientType === 'VOLUNTEER';
-  const isWorkshop = cert.recipientType === 'WORKSHOP';
+  const participantName = normalizeDisplayText(cert.participantName || 'Participant');
+  const eventTitle = normalizeDisplayText(cert.event || 'GDG Cloud Toronto - DevFest 2026');
+  const issueDate = normalizeDisplayText(cert.issueDate || 'December 11, 2026');
+  const venue = normalizeDisplayText(cert.venue || 'Toronto Pavilion, Toronto, Canada');
+  const credentialId = normalizeDisplayText(cert.credentialId);
+  const email = normalizeDisplayText(cert.email);
+  const orderNumber = normalizeDisplayText(cert.eventbriteOrderNumber || cert.ticketNumber);
+  const eventId = normalizeDisplayText(cert.eventbriteEventId || '2004248355785');
+  const rawHash = normalizeDisplayText((cert.verificationHash || '').slice(0, 32));
+  const normalizedHash = rawHash.startsWith('sha256:') ? rawHash : `sha256:${rawHash}`;
 
-  let certHeader = 'CERTIFICATE OF CONFERENCE PARTICIPATION';
-  let statement = 'has actively attended and participated in premier keynote sessions, technical talks, and developer tracks at';
-  let badgeLabel = '[VERIFIED CONFERENCE PARTICIPANT VIA EVENTBRITE INTEGRATION]';
-  let roleOrOrderLine = `Attendee Email: ${safeEmail}    |    Eventbrite Order #: ${safeOrder}`;
+  const certTitle = isVolunteer
+    ? 'CERTIFICATE OF VOLUNTEER EXCELLENCE & LEADERSHIP'
+    : 'CERTIFICATE OF CONFERENCE PARTICIPATION';
+  const accentColor = isVolunteer ? '#DC2626' : '#1A73E8';
+  const statementLine1 = isVolunteer
+    ? 'in recognition of exceptional volunteer leadership, community dedication, and selfless service at'
+    : 'has actively attended and participated in premier keynote sessions, technical talks, and developer tracks at';
 
-  if (isVolunteer) {
-    certHeader = 'CERTIFICATE OF VOLUNTEER EXCELLENCE & LEADERSHIP';
-    statement = 'in recognition of exceptional volunteer leadership, community dedication, and selfless service at';
-    badgeLabel = '[OFFICIAL GDG CLOUD TORONTO VOLUNTEER LEADERSHIP CREDENTIAL]';
-    roleOrOrderLine = `Volunteer Role: ${escapePdfText(cert.volunteerRole || 'DevFest Crew')}   |   Badge: ${escapePdfText(cert.volunteerBadge || 'Volunteer Champion')}   |   Hours: ${cert.hoursContributed || 35}+`;
-  } else if (isWorkshop) {
-    certHeader = 'CERTIFICATE OF HANDS-ON WORKSHOP EXCELLENCE';
-    statement = 'has successfully completed intensive hands-on technical workshop code labs and architectural implementations at';
-    badgeLabel = '[VERIFIED HANDS-ON WORKSHOP PRACTITIONER CREDENTIAL]';
-    const workshopTitle = escapePdfText(cert.selectedWorkshop || cert.workshopsCompleted?.[0] || 'AI & Cloud Hands-on Lab');
-    roleOrOrderLine = `Completed Lab: ${workshopTitle}    |    Order #: ${safeOrder}`;
+  const badgeHeader = isVolunteer
+    ? '✓  OFFICIAL GDG CLOUD TORONTO VOLUNTEER LEADERSHIP CREDENTIAL'
+    : '✓  VERIFIED CONFERENCE PARTICIPANT VIA EVENTBRITE INTEGRATION';
+
+  const detailLine1 = isVolunteer
+    ? `Volunteer Role: ${normalizeDisplayText(cert.volunteerRole || 'DevFest Crew')}   |   Badge: ${normalizeDisplayText(cert.volunteerBadge || 'Volunteer Champion')}   |   Hours: ${cert.hoursContributed || 35}+`
+    : `Attendee Email: ${email}   |   Eventbrite Order #: ${orderNumber}`;
+
+  const detailLine2 = `Credential ID: ${credentialId}   |   Eventbrite Event ID: ${eventId}`;
+  const detailLine3 = `Verification Hash: ${normalizedHash}...   |   Portal: gdgcloudtoronto.com`;
+
+  // Background
+  ctx.fillStyle = '#FAFBFD';
+  ctx.fillRect(0, 0, width, height);
+
+  // Google 4-color Outer Borders
+  ctx.fillStyle = '#4285F4';
+  ctx.fillRect(0, 0, width, 24);
+  ctx.fillStyle = '#EA4335';
+  ctx.fillRect(width - 24, 0, 24, height);
+  ctx.fillStyle = '#34A853';
+  ctx.fillRect(0, height - 24, width, 24);
+  ctx.fillStyle = '#FBBC04';
+  ctx.fillRect(0, 0, 24, height);
+
+  // Inner Decorative Frames
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(60, 60, width - 120, height - 120);
+
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(80, 80, width - 160, height - 160);
+
+  // Official GDG Cloud Toronto Logo
+  try {
+    const logoImg = new Image();
+    logoImg.crossOrigin = 'anonymous';
+    await new Promise<void>((resolve) => {
+      logoImg.onload = () => resolve();
+      logoImg.onerror = () => resolve();
+      logoImg.src = '/images/gdg-cloud-toronto-logo.png';
+    });
+
+    if (logoImg.naturalWidth > 0) {
+      const logoSize = 190;
+      ctx.drawImage(logoImg, (width - logoSize) / 2, 95, logoSize, logoSize);
+    }
+  } catch (e) {
+    console.warn('Logo rendering fallback:', e);
   }
 
-  // Stream content using standard PDF drawing commands
-  let stream = '';
+  const sansFont = '"Segoe UI", -apple-system, Roboto, sans-serif';
+  const monoFont = '"Consolas", "Courier New", monospace';
 
-  // Background Fill (Soft warm white)
-  stream += `0.985 0.988 0.992 rg 0 0 ${width} ${height} re f\n`;
+  // Host Banner
+  ctx.textAlign = 'center';
+  ctx.font = `bold 24px ${sansFont}`;
+  ctx.fillStyle = '#475569';
+  ctx.fillText('HOSTED BY GDG CLOUD TORONTO', width / 2, 325);
 
-  // Outer Google Brand Color Borders
-  // Blue top border
-  stream += `0.259 0.522 0.957 rg 20 ${height - 28} ${width - 40} 8 re f\n`;
-  // Red right border
-  stream += `0.918 0.263 0.208 rg ${width - 28} 20 8 ${height - 40} re f\n`;
-  // Green bottom border
-  stream += `0.204 0.659 0.325 rg 20 20 ${width - 40} 8 re f\n`;
-  // Yellow left border
-  stream += `0.984 0.737 0.016 rg 20 20 8 ${height - 40} re f\n`;
+  // Certificate Title
+  const titleSize = fitTextFontSize(ctx, certTitle, 2000, 56, 36, '800', sansFont);
+  ctx.font = `800 ${titleSize}px ${sansFont}`;
+  ctx.fillStyle = accentColor;
+  ctx.fillText(certTitle, width / 2, 390);
 
-  // Inner Elegant Border
-  stream += `0.85 0.88 0.92 RG 1.5 w 38 38 ${width - 76} ${height - 76} re S\n`;
-  stream += `0.7 0.75 0.82 RG 0.75 w 44 44 ${width - 88} ${height - 88} re S\n`;
+  ctx.fillStyle = accentColor;
+  ctx.fillRect(width / 2 - 90, 410, 180, 5);
 
-  // Header Dots (Google 4-Color Motif)
-  const dotY = height - 70;
-  stream += `0.259 0.522 0.957 rg 398 ${dotY} 7 7 re f\n`;
-  stream += `0.918 0.263 0.208 rg 410 ${dotY} 7 7 re f\n`;
-  stream += `0.984 0.737 0.016 rg 422 ${dotY} 7 7 re f\n`;
-  stream += `0.204 0.659 0.325 rg 434 ${dotY} 7 7 re f\n`;
-
-  // Header Title
-  stream += `BT\n`;
-  stream += `/F1 14 Tf 0.12 0.13 0.15 rg\n`;
-  stream += `320 ${height - 95} Td (GOOGLE DEVELOPER GROUP CLOUD TORONTO) Tj\n`;
-  stream += `ET\n`;
-
-  // Certificate Subtitle
-  stream += `BT\n`;
-  stream += `/F1 ${isVolunteer ? '18' : '22'} Tf 0.10 0.35 0.85 rg\n`;
-  const subApproxOffset = isVolunteer ? 165 : 225;
-  stream += `${subApproxOffset} ${height - 128} Td (${certHeader}) Tj\n`;
-  stream += `ET\n`;
-
-  // Divider Line
-  stream += `0.26 0.52 0.96 RG 2 w 340 ${height - 142} m 502 ${height - 142} l S\n`;
-
-  // "This is to certify that"
-  stream += `BT\n`;
-  stream += `/F2 12 Tf 0.40 0.43 0.48 rg\n`;
-  stream += `372 ${height - 170} Td (This is proudly presented to) Tj\n`;
-  stream += `ET\n`;
+  ctx.font = 'italic 28px Georgia, serif';
+  ctx.fillStyle = '#64748B';
+  ctx.fillText('This certificate is proudly presented to', width / 2, 465);
 
   // Participant Name
-  stream += `BT\n`;
-  stream += `/F1 28 Tf 0.08 0.09 0.11 rg\n`;
-  // Approximate centering for name
-  const nameApproxOffset = Math.max(200, 421 - (safeName.length * 7.5));
-  stream += `${nameApproxOffset.toFixed(0)} ${height - 215} Td (${safeName}) Tj\n`;
-  stream += `ET\n`;
+  const nameSize = fitTextFontSize(ctx, participantName, 1800, 72, 40, 'bold', sansFont);
+  ctx.font = `bold ${nameSize}px ${sansFont}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText(participantName, width / 2, 555);
 
-  // Name Underline
-  stream += `0.80 0.82 0.85 RG 1 w 220 ${height - 225} m 622 ${height - 225} l S\n`;
+  const nameWidth = Math.min(ctx.measureText(participantName).width, 1800);
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(width / 2 - nameWidth / 2 - 30, 580);
+  ctx.lineTo(width / 2 + nameWidth / 2 + 30, 580);
+  ctx.stroke();
 
-  // Participation statement
-  stream += `BT\n`;
-  stream += `/F2 11 Tf 0.28 0.30 0.34 rg\n`;
-  const stmtOffset = isVolunteer ? 170 : 210;
-  stream += `${stmtOffset} ${height - 250} Td (${statement}) Tj\n`;
-  stream += `ET\n`;
+  // Statement
+  const stmtSize = fitTextFontSize(ctx, statementLine1, 2000, 27, 20, '400', sansFont);
+  ctx.font = `400 ${stmtSize}px ${sansFont}`;
+  ctx.fillStyle = '#334155';
+  ctx.fillText(statementLine1, width / 2, 645);
 
-  // Event Name
-  stream += `BT\n`;
-  stream += `/F1 15 Tf 0.12 0.13 0.15 rg\n`;
-  stream += `265 ${height - 275} Td (${safeEvent}) Tj\n`;
-  stream += `ET\n`;
+  // Event Name Pill
+  const pillW = 1800;
+  const pillH = 80;
+  const pillX = (width - pillW) / 2;
+  const pillY = 695;
 
-  // Date and Venue
-  stream += `BT\n`;
-  stream += `/F2 10.5 Tf 0.40 0.43 0.48 rg\n`;
-  stream += `275 ${height - 296} Td (Held on ${safeDate} at ${safeVenue}) Tj\n`;
-  stream += `ET\n`;
-
-  // Eventbrite / Volunteer Verification Badge Box
-  const badgeY = height - 395;
-  stream += `0.94 0.96 0.99 rg 120 ${badgeY} 602 82 re f\n`;
-  stream += `0.80 0.88 0.98 RG 1 w 120 ${badgeY} 602 82 re S\n`;
-
-  // Verification Details Text inside Box
-  stream += `BT\n`;
-  stream += `/F1 9.5 Tf 0.06 0.40 0.20 rg\n`;
-  stream += `140 ${badgeY + 62} Td (${badgeLabel}) Tj\n`;
-  stream += `ET\n`;
-
-  stream += `BT\n`;
-  stream += `/F2 9.5 Tf 0.25 0.28 0.32 rg\n`;
-  stream += `140 ${badgeY + 44} Td (${roleOrOrderLine}) Tj\n`;
-  stream += `140 ${badgeY + 28} Td (Credential Identifier: ${safeCredId}    |    Eventbrite Event ID: 2004248355785) Tj\n`;
-  stream += `140 ${badgeY + 12} Td (Cryptographic Verification Hash: sha256:${safeHash}...) Tj\n`;
-  stream += `ET\n`;
-
-  // Signatures Area
-  const sigY = 95;
-
-  // Signature 1: Lead Organizer
-  stream += `0.4 0.4 0.4 RG 1 w 140 ${sigY + 25} m 310 ${sigY + 25} l S\n`;
-  stream += `BT\n`;
-  stream += `/F1 10.5 Tf 0.12 0.13 0.15 rg\n`;
-  stream += `175 ${sigY + 10} Td (Ramkumar Arun) Tj\n`;
-  stream += `/F2 8.5 Tf 0.45 0.48 0.52 rg\n`;
-  stream += `150 ${sigY - 4} Td (Organizer, GDG Cloud Toronto) Tj\n`;
-  stream += `ET\n`;
-
-  // Center Seal Text
-  stream += `BT\n`;
-  stream += `/F1 9 Tf 0.26 0.52 0.96 rg\n`;
-  stream += `388 ${sigY + 16} Td (OFFICIAL CHAPTER) Tj\n`;
-  stream += `/F2 8 Tf 0.40 0.43 0.48 rg\n`;
-  stream += `378 ${sigY + 2} Td (Google Developer Groups) Tj\n`;
-  stream += `/F2 7.5 Tf 0.50 0.53 0.58 rg\n`;
-  stream += `392 ${sigY - 10} Td (Toronto, Canada) Tj\n`;
-  stream += `ET\n`;
-
-  // Signature 2: Chapter Coordinator
-  stream += `0.4 0.4 0.4 RG 1 w 532 ${sigY + 25} m 702 ${sigY + 25} l S\n`;
-  stream += `BT\n`;
-  stream += `/F1 10.5 Tf 0.12 0.13 0.15 rg\n`;
-  stream += `585 ${sigY + 10} Td (Vimal) Tj\n`;
-  stream += `/F2 8.5 Tf 0.45 0.48 0.52 rg\n`;
-  stream += `548 ${sigY - 4} Td (Co-organizer, GDG Cloud Toronto) Tj\n`;
-  stream += `ET\n`;
-
-  // Footer Disclaimer
-  stream += `BT\n`;
-  stream += `/F2 7.5 Tf 0.55 0.58 0.62 rg\n`;
-  stream += `170 52 Td (GDG Cloud Toronto is an independent Google Developer Group chapter. Verification portal: gdgcloudtoronto.com) Tj\n`;
-  stream += `ET\n`;
-
-  // Assemble full PDF structure
-  const streamLength = stream.length;
-
-  const pdfParts = [
-    `%PDF-1.4\n`,
-    `%âãÏÓ\n`,
-    `1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`,
-    `2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n`,
-    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n`,
-    `4 0 obj\n<< /Length ${streamLength} >>\nstream\n${stream}\nendstream\nendobj\n`,
-    `5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n`,
-    `6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n`,
-  ];
-
-  // Calculate xref table offsets
-  let offset = 0;
-  const offsets: number[] = [0];
-
-  for (let i = 0; i < pdfParts.length; i++) {
-    offset += pdfParts[i].length;
-    offsets.push(offset);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 2;
+  if (ctx.roundRect) {
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 16);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillRect(pillX, pillY, pillW, pillH);
+    ctx.strokeRect(pillX, pillY, pillW, pillH);
   }
 
-  const xrefOffset = offset;
-  let xref = `xref\n0 7\n0000000000 65535 f \n`;
-  for (let i = 0; i < 6; i++) {
-    const padOffset = String(offsets[i]).padStart(10, '0');
-    xref += `${padOffset} 00000 n \n`;
+  const eventSize = fitTextFontSize(ctx, eventTitle, pillW - 80, 32, 20, 'bold', monoFont);
+  ctx.font = `bold ${eventSize}px ${monoFont}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText(eventTitle, width / 2, pillY + 51);
+
+  // Date & Venue
+  const metaLine = `Held on ${issueDate} at ${venue}`;
+  const metaSize = fitTextFontSize(ctx, metaLine, 1900, 24, 18, '600', sansFont);
+  ctx.font = `600 ${metaSize}px ${sansFont}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText(metaLine, width / 2, 830);
+
+  // Verification Badge Box
+  const boxW = 1860;
+  const boxH = 220;
+  const boxX = (width - boxW) / 2;
+  const boxY = 885;
+  const boxInnerMaxW = boxW - 90;
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.5;
+  if (ctx.roundRect) {
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 14);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
   }
 
-  const trailer = `trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  ctx.textAlign = 'left';
+  ctx.font = `bold 24px ${sansFont}`;
+  ctx.fillStyle = '#15803D';
+  ctx.fillText(badgeHeader, boxX + 45, boxY + 48);
 
-  const fullPdfString = pdfParts.join('') + xref + trailer;
+  const d1Size = fitTextFontSize(ctx, detailLine1, boxInnerMaxW, 23, 15, '500', monoFont);
+  ctx.font = `500 ${d1Size}px ${monoFont}`;
+  ctx.fillStyle = '#334155';
+  ctx.fillText(detailLine1, boxX + 45, boxY + 98);
 
-  return new Blob([fullPdfString], { type: 'application/pdf' });
+  const d2Size = fitTextFontSize(ctx, detailLine2, boxInnerMaxW, 23, 15, '500', monoFont);
+  ctx.font = `500 ${d2Size}px ${monoFont}`;
+  ctx.fillText(detailLine2, boxX + 45, boxY + 144);
+
+  const d3Size = fitTextFontSize(ctx, detailLine3, boxInnerMaxW, 20, 14, '400', monoFont);
+  ctx.font = `400 ${d3Size}px ${monoFont}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText(detailLine3, boxX + 45, boxY + 186);
+
+  // Signature Authorities
+  const sigLineY = 1250;
+  const sigCol1X = 560;
+  const sigCol2X = width / 2;
+  const sigCol3X = width - 560;
+
+  ctx.strokeStyle = '#64748B';
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(sigCol1X - 200, sigLineY);
+  ctx.lineTo(sigCol1X + 200, sigLineY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(sigCol3X - 200, sigLineY);
+  ctx.lineTo(sigCol3X + 200, sigLineY);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.font = `bold 32px ${sansFont}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText('Ramkumar Arun', sigCol1X, sigLineY + 45);
+  ctx.font = `600 24px ${sansFont}`;
+  ctx.fillStyle = '#334155';
+  ctx.fillText('Organizer, GDG Cloud Toronto', sigCol1X, sigLineY + 80);
+  ctx.font = `500 20px ${monoFont}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText('[Organizer - Digital Name Print]', sigCol1X, sigLineY + 115);
+
+  ctx.font = `800 28px ${sansFont}`;
+  ctx.fillStyle = '#1A73E8';
+  ctx.fillText('GOOGLE DEVELOPER GROUP', sigCol2X, sigLineY + 30);
+  ctx.font = `600 22px ${sansFont}`;
+  ctx.fillStyle = '#334155';
+  ctx.fillText('GDG Cloud Toronto', sigCol2X, sigLineY + 68);
+  ctx.font = `20px ${sansFont}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText('Ontario, Canada', sigCol2X, sigLineY + 102);
+
+  ctx.font = `bold 32px ${sansFont}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText('Vimal', sigCol3X, sigLineY + 45);
+  ctx.font = `600 24px ${sansFont}`;
+  ctx.fillStyle = '#334155';
+  ctx.fillText('Organizer, GDG Cloud Toronto', sigCol3X, sigLineY + 80);
+  ctx.font = `500 20px ${monoFont}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText('[Organizer - Digital Name Print]', sigCol3X, sigLineY + 115);
+
+  // Footer
+  ctx.font = `20px ${monoFont}`;
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillText(
+    `GDG Cloud Toronto is an independent Google Developer Group chapter • Verification portal: gdgcloudtoronto.com`,
+    width / 2,
+    1590
+  );
+
+  return canvas;
+}
+
+export async function generateCertificatePdfBlob(
+  cert: VerifiedCertificate
+): Promise<Blob> {
+  const canvas = await renderCertificateToCanvas(cert);
+
+  const jpegBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => {
+        if (b) resolve(b);
+        else reject(new Error('Failed to create JPEG blob from canvas'));
+      },
+      'image/jpeg',
+      0.97
+    );
+  });
+
+  const uint8 = new Uint8Array(await jpegBlob.arrayBuffer());
+  return buildPdfFromJpeg(uint8, canvas.width, canvas.height);
 }
 
 /**
  * Triggers an immediate browser download of the certificate as a .pdf file.
  */
-export function downloadCertificatePdf(cert: VerifiedCertificate): void {
-  const blob = generateCertificatePdfBlob(cert);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  const cleanOrder = (cert.eventbriteOrderNumber || cert.ticketNumber || 'DevFest2026').replace(/[^a-zA-Z0-9_-]/g, '_');
-  link.href = url;
-  link.download = `DevFest2026-Certificate-${cleanOrder}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+export async function downloadCertificatePdf(cert: VerifiedCertificate): Promise<void> {
+  try {
+    const blob = await generateCertificatePdfBlob(cert);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const cleanOrder = (cert.eventbriteOrderNumber || cert.ticketNumber || 'DevFest2026').replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_'
+    );
+    const safeSlug = (cert.participantName || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    link.href = url;
+    link.download = safeSlug
+      ? `DevFest2026-Certificate-${cleanOrder}-${safeSlug}.pdf`
+      : `DevFest2026-Certificate-${cleanOrder}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    console.error('Error generating PDF certificate:', err);
+    printCertificate(cert);
+  }
 }
 
 /**
- * Opens an elegant A4 landscape print dialog specifically formatted for PDF printing.
+ * Opens an A4 landscape print dialog formatted with the official GDG Cloud Toronto logo.
  */
 export function printCertificate(cert: VerifiedCertificate): void {
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
-    // Fallback to direct file download if popups are blocked
     downloadCertificatePdf(cert);
     return;
   }
+
+  const isVolunteer = cert.recipientType === 'VOLUNTEER';
+  const safeName = escapeHtml(cert.participantName);
+  const safeEmail = escapeHtml(cert.email);
+  const safeOrder = escapeHtml(cert.eventbriteOrderNumber || cert.ticketNumber);
+  const safeCredId = escapeHtml(cert.credentialId);
+  const safeEvent = escapeHtml(normalizeDisplayText(cert.event));
+  const safeDate = escapeHtml(cert.issueDate);
+  const safeVenue = escapeHtml(cert.venue || 'Toronto Pavilion, Toronto, Canada');
+  const safeHash = escapeHtml(cert.verificationHash);
+  const safeEventId = escapeHtml(cert.eventbriteEventId || '2004248355785');
+  const safeRole = escapeHtml(cert.volunteerRole || 'Community Operations & DevFest Crew');
+  const safeBadge = escapeHtml(cert.volunteerBadge || 'Volunteer Champion');
+
+  const titleColor = isVolunteer ? '#DC2626' : '#1A73E8';
 
   const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
-  <title>DevFest 2026 Certificate - ${cert.participantName}</title>
+  <title>DevFest 2026 Certificate - ${safeName}</title>
   <style>
-    @page {
-      size: A4 landscape;
-      margin: 0;
-    }
+    @page { size: A4 landscape; margin: 0; }
     body {
       margin: 0;
       padding: 0;
@@ -268,7 +436,7 @@ export function printCertificate(cert: VerifiedCertificate): void {
       width: 297mm;
       height: 210mm;
       box-sizing: border-box;
-      padding: 12mm;
+      padding: 10mm;
       position: relative;
       background: #FAFBFD;
       display: flex;
@@ -282,7 +450,7 @@ export function printCertificate(cert: VerifiedCertificate): void {
     .inner-border {
       border: 2px solid #E2E8F0;
       border-radius: 12px;
-      padding: 10mm;
+      padding: 8mm 10mm;
       height: 100%;
       box-sizing: border-box;
       display: flex;
@@ -291,50 +459,51 @@ export function printCertificate(cert: VerifiedCertificate): void {
       text-align: center;
       background: #FFFFFF;
     }
-    .header-dots {
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 4mm;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .dot-blue { background: #4285F4; }
-    .dot-red { background: #EA4335; }
-    .dot-yellow { background: #FBBC04; }
-    .dot-green { background: #34A853; }
-    .title-sub { font-size: 11pt; font-weight: 700; color: #1E293B; letter-spacing: 2px; }
-    .title-main { font-size: 20pt; font-weight: 800; color: #1A73E8; margin: 2mm 0; }
-    .divider { width: 60mm; height: 3px; background: #4285F4; margin: 2mm auto 4mm auto; }
+    .logo-container { display: flex; justify-content: center; align-items: center; margin-bottom: 2mm; }
+    .logo-img { height: 22mm; width: 22mm; object-fit: contain; }
+    .host-banner { font-size: 9.5pt; font-weight: 700; color: #1E293B; letter-spacing: 1.5px; margin-bottom: 1mm; font-family: monospace; }
+    .title-main { font-size: 20pt; font-weight: 800; color: ${titleColor}; margin: 1.5mm 0; letter-spacing: 0.5px; }
+    .divider { width: 60mm; height: 3px; background: ${titleColor}; margin: 1mm auto 3mm auto; border-radius: 2px; }
     .presented-to { font-size: 10pt; color: #64748B; font-style: italic; }
-    .name { font-size: 28pt; font-weight: 800; color: #0F172A; margin: 3mm 0; }
-    .statement { font-size: 11pt; color: #334155; max-width: 180mm; margin: 0 auto; line-height: 1.4; }
-    .event-title { font-size: 14pt; font-weight: 700; color: #0F172A; margin: 2mm 0; }
-    .event-meta { font-size: 10pt; color: #64748B; }
+    .name { font-size: 28pt; font-weight: 800; color: #0F172A; margin: 2mm 0; }
+    .statement { font-size: 10.5pt; color: #334155; max-width: 210mm; margin: 0 auto; line-height: 1.4; }
+    .event-box {
+      display: inline-block;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 2.5mm 6mm;
+      margin: 2.5mm auto;
+      font-family: monospace;
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .event-meta { font-size: 9.5pt; color: #64748B; margin-top: 1mm; font-weight: 600; }
     .verification-box {
       background: #F1F5F9;
       border: 1px solid #CBD5E1;
       border-radius: 8px;
-      padding: 3mm 5mm;
-      margin: 4mm auto;
-      max-width: 200mm;
+      padding: 2.5mm 5mm;
+      margin: 2mm auto;
+      max-width: 215mm;
       text-align: left;
-      font-family: monospace;
-      font-size: 8.5pt;
-      color: #334155;
     }
-    .ver-badge { font-weight: 700; color: #059669; }
+    .ver-badge { font-size: 8.5pt; font-weight: 700; color: #15803D; text-transform: uppercase; margin-bottom: 1mm; }
+    .verification-detail { font-size: 8pt; color: #475569; line-height: 1.4; font-family: monospace; }
     .signatures {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding: 0 15mm;
-      margin-top: 4mm;
+      padding-top: 3mm;
+      border-top: 1px solid #E2E8F0;
     }
-    .sig-col { text-align: center; }
-    .sig-line { width: 45mm; border-top: 1px solid #94A3B8; margin-bottom: 2mm; }
-    .sig-name { font-size: 9.5pt; font-weight: 700; color: #0F172A; }
-    .sig-role { font-size: 7.5pt; color: #64748B; }
-    .disclaimer { font-size: 7pt; color: #94A3B8; margin-top: 3mm; }
+    .sig-col { text-align: center; width: 70mm; }
+    .sig-line { border-top: 1px solid #64748B; margin-bottom: 2mm; }
+    .sig-name { font-size: 11pt; font-weight: 800; color: #0F172A; }
+    .sig-role { font-size: 9pt; color: #334155; font-weight: 600; }
+    .sig-tag { font-size: 7.5pt; color: #64748B; font-family: monospace; }
+    .disclaimer { font-size: 7.5pt; color: #94A3B8; margin-top: 2mm; font-family: monospace; }
   </style>
 </head>
 <body>
@@ -345,49 +514,42 @@ export function printCertificate(cert: VerifiedCertificate): void {
     <div class="border-left"></div>
     <div class="inner-border">
       <div>
-        <div class="header-dots">
-          <div class="dot dot-blue"></div>
-          <div class="dot dot-red"></div>
-          <div class="dot dot-yellow"></div>
-          <div class="dot dot-green"></div>
+        <div class="logo-container">
+          <img src="/images/gdg-cloud-toronto-logo.png" class="logo-img" alt="GDG Cloud Toronto" />
         </div>
-        <div class="title-sub">GOOGLE DEVELOPER GROUP CLOUD TORONTO</div>
+        <div class="host-banner">HOSTED BY GDG CLOUD TORONTO</div>
         <div class="title-main">${
-          cert.recipientType === 'VOLUNTEER' 
-            ? 'CERTIFICATE OF VOLUNTEER EXCELLENCE & LEADERSHIP' 
-            : cert.recipientType === 'WORKSHOP'
-              ? 'CERTIFICATE OF HANDS-ON WORKSHOP EXCELLENCE'
-              : 'CERTIFICATE OF CONFERENCE PARTICIPATION'
+          isVolunteer
+            ? 'CERTIFICATE OF VOLUNTEER EXCELLENCE &amp; LEADERSHIP'
+            : 'CERTIFICATE OF CONFERENCE PARTICIPATION'
         }</div>
         <div class="divider"></div>
-        <div class="presented-to">This is proudly presented to</div>
-        <div class="name">${cert.participantName}</div>
+        <div class="presented-to">This certificate is proudly presented to</div>
+        <div class="name">${safeName}</div>
         <div class="statement">
-          ${cert.recipientType === 'VOLUNTEER' 
-            ? 'in recognition of exceptional volunteer leadership, selfless dedication, and outstanding community service at' 
-            : cert.recipientType === 'WORKSHOP'
-              ? 'has successfully completed intensive hands-on technical workshop code labs and architectural implementations at'
-              : 'has actively attended and participated in premier keynote sessions, technical talks, and developer tracks at'}
+          ${
+            isVolunteer
+              ? 'in recognition of exceptional volunteer leadership, community dedication, and selfless service at'
+              : 'has actively attended and participated in premier keynote sessions, technical talks, and developer tracks at'
+          }
         </div>
-        <div class="event-title">${cert.event}</div>
-        <div class="event-meta">Held on ${cert.issueDate} at ${cert.venue || 'Toronto Pavilion, Toronto, Canada'}</div>
+        <div class="event-box">${safeEvent}</div>
+        <div class="event-meta">Held on ${safeDate} at ${safeVenue}</div>
       </div>
 
       <div class="verification-box">
         <div class="ver-badge">${
-          cert.recipientType === 'VOLUNTEER' 
-            ? '[OFFICIAL GDG CLOUD TORONTO VOLUNTEER LEADERSHIP CREDENTIAL]' 
-            : cert.recipientType === 'WORKSHOP'
-              ? '[VERIFIED HANDS-ON WORKSHOP PRACTITIONER CREDENTIAL]'
-              : '[VERIFIED CONFERENCE PARTICIPANT VIA EVENTBRITE INTEGRATION]'
+          isVolunteer
+            ? '✓ OFFICIAL GDG CLOUD TORONTO VOLUNTEER LEADERSHIP CREDENTIAL'
+            : '✓ VERIFIED CONFERENCE PARTICIPANT VIA EVENTBRITE INTEGRATION'
         }</div>
-        <div>${cert.recipientType === 'VOLUNTEER' 
-          ? `Volunteer Role: <strong>${cert.volunteerRole || 'Community Operations & DevFest Crew'}</strong> &nbsp;|&nbsp; Badge: <strong>${cert.volunteerBadge || 'Volunteer Champion'}</strong> &nbsp;|&nbsp; Hours: <strong>${cert.hoursContributed || 35}+</strong>` 
-          : cert.recipientType === 'WORKSHOP'
-            ? `Completed Lab: <strong>${cert.selectedWorkshop || cert.workshopsCompleted?.[0] || 'Hands-on Technical Code Lab'}</strong> &nbsp;|&nbsp; Attendee: <strong>${cert.email}</strong> &nbsp;|&nbsp; Order #: <strong>${cert.eventbriteOrderNumber || cert.ticketNumber}</strong>`
-            : `Attendee Email: <strong>${cert.email}</strong> &nbsp;|&nbsp; Eventbrite Order #: <strong>${cert.eventbriteOrderNumber || cert.ticketNumber}</strong>`}</div>
-        <div>Credential Identifier: <strong>${cert.credentialId}</strong> &nbsp;|&nbsp; Eventbrite Event: <strong>2004248355785</strong></div>
-        <div>Provenance Hash: <code>${cert.verificationHash}</code></div>
+        <div class="verification-detail">${
+          isVolunteer
+            ? `Volunteer Role: <strong>${safeRole}</strong> | Badge: <strong>${safeBadge}</strong> | Hours: <strong>${cert.hoursContributed || 35}+</strong>`
+            : `Attendee Email: <strong>${safeEmail}</strong> | Eventbrite Order #: <strong>${safeOrder}</strong>`
+        }</div>
+        <div class="verification-detail">Credential ID: <strong>${safeCredId}</strong> | Eventbrite Event ID: <strong>${safeEventId}</strong></div>
+        <div class="verification-detail">Verification Hash: <strong>${safeHash}</strong></div>
       </div>
 
       <div>
@@ -396,28 +558,29 @@ export function printCertificate(cert: VerifiedCertificate): void {
             <div class="sig-line"></div>
             <div class="sig-name">Ramkumar Arun</div>
             <div class="sig-role">Organizer, GDG Cloud Toronto</div>
+            <div class="sig-tag">[Organizer - Digital Name Print]</div>
           </div>
           <div class="sig-col">
-            <div style="font-weight: 700; color: #1A73E8; font-size: 9pt;">GDG CLOUD TORONTO</div>
-            <div style="font-size: 7.5pt; color: #64748B;">Official Developer Group</div>
+            <div style="font-size: 9.5pt; font-weight: 800; color: #4285F4;">GOOGLE DEVELOPER GROUP</div>
+            <div style="font-size: 8pt; color: #64748B;">GDG Cloud Toronto</div>
+            <div style="font-size: 7.5pt; color: #94A3B8;">Ontario, Canada</div>
           </div>
           <div class="sig-col">
             <div class="sig-line"></div>
             <div class="sig-name">Vimal</div>
-            <div class="sig-role">Co-organizer, GDG Cloud Toronto</div>
+            <div class="sig-role">Organizer, GDG Cloud Toronto</div>
+            <div class="sig-tag">[Organizer - Digital Name Print]</div>
           </div>
         </div>
         <div class="disclaimer">
-          GDG Cloud Toronto is an official, independent Google Developer Group. Verify authenticity at gdgcloudtoronto.com/certificate
+          GDG Cloud Toronto is an independent Google Developer Group chapter • Verification portal: gdgcloudtoronto.com
         </div>
       </div>
     </div>
   </div>
   <script>
     window.onload = function() {
-      setTimeout(function() {
-        window.print();
-      }, 500);
+      setTimeout(function() { window.print(); }, 500);
     };
   </script>
 </body>
@@ -426,4 +589,50 @@ export function printCertificate(cert: VerifiedCertificate): void {
   printWindow.document.open();
   printWindow.document.write(html);
   printWindow.document.close();
+}
+
+const MONTH_MAP: Record<string, string> = {
+  january: '1',
+  february: '2',
+  march: '3',
+  april: '4',
+  may: '5',
+  june: '6',
+  july: '7',
+  august: '8',
+  september: '9',
+  october: '10',
+  november: '11',
+  december: '12',
+};
+
+/**
+ * Generates a LinkedIn "Add to Profile" certification URL for Conference or Volunteer certificates.
+ */
+export function getCertificateLinkedInUrl(cert: VerifiedCertificate): string {
+  const isVolunteer = cert.recipientType === 'VOLUNTEER';
+  const title = isVolunteer
+    ? `Volunteer Leadership & Excellence — ${cert.event}`
+    : `Conference Participant — ${cert.event}`;
+
+  const dateText = (cert.issueDate || '').trim();
+  const yearMatch = dateText.match(/\b(\d{4})\b/);
+  const monthMatch = dateText.toLowerCase().match(
+    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/
+  );
+
+  const issueYear = yearMatch ? yearMatch[1] : '2026';
+  const issueMonth = monthMatch ? MONTH_MAP[monthMatch[1]] : '12';
+
+  const params = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: title,
+    organizationName: 'Google Developer Groups (GDG) Cloud Toronto',
+    issueYear,
+    issueMonth,
+    certUrl: 'https://gdgcloudtoronto.com/#my-certificate',
+    certId: cert.credentialId,
+  });
+
+  return `https://www.linkedin.com/profile/add?${params.toString()}`;
 }

@@ -3,6 +3,7 @@ import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { Hero } from './components/sections/Hero';
+import { ConfirmedSpeakers } from './components/sections/ConfirmedSpeakers';
 import { AiObservatory } from './components/sections/AiObservatory/AiObservatory';
 import { Speakers } from './components/sections/Speakers';
 import { Agenda } from './components/sections/Agenda';
@@ -21,7 +22,6 @@ import { ResourceCenter } from './components/sections/ResourceCenter';
 import { RegistrationModal } from './components/sections/RegistrationModal';
 import { ContactModal } from './components/sections/ContactModal';
 import { CommunityGrowthInsights } from './components/sections/CommunityGrowthInsights';
-import { NonDevfestCertificate } from './components/sections/NonDevfestCertificate';
 import { Sparkles, ArrowRight, MapPin, Calendar, Ticket, Globe, ExternalLink, Users } from 'lucide-react';
 import { EVENT_DATA } from './data/event';
 
@@ -57,13 +57,19 @@ export const App: React.FC = () => {
       {/* Main Homepage Flow */}
       <main className="flex-grow">
         {/* 1. Hero */}
-        <Hero onRegisterClick={() => setRegisterModalOpen(true)} />
+        <Hero
+          onRegisterClick={() => setRegisterModalOpen(true)}
+          onOpenCertificatePortal={handleOpenCertificate}
+        />
 
         {/* 2. GDG Cloud Toronto ON YOUTUBE Section */}
         <YouTubeVideoCarousel />
 
         {/* 3. Community Growth Insights (Daily dynamic refresh from official social handles) */}
         <CommunityGrowthInsights />
+
+        {/* 3.5 Confirmed Speakers for DevFest 2026 */}
+        <ConfirmedSpeakers />
 
         {/* 4. 2026 Agenda & Sponsorship & Community Partnership */}
         <Agenda />
@@ -83,7 +89,7 @@ export const App: React.FC = () => {
         {/* 12. Awards & Recognitions Showcase */}
         <AwardsHonors />
 
-        {/* 13. Volunteer Recognition & Awards (100+ Volunteers) */}
+        {/* 13. Volunteer Recognition & Awards (150+ Volunteers) */}
         <VolunteerRecognition />
 
         {/* 14. Meet the Team (Core Organizers, Volunteer Leads) */}
@@ -171,9 +177,6 @@ export const App: React.FC = () => {
             </div>
           </div>
         </section>
-
-        {/* 28. Download Certificate - Non DevFest Event/Workshop */}
-        <NonDevfestCertificate />
       </main>
 
       {/* Global Footer */}

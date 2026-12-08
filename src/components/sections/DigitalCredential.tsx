@@ -28,7 +28,7 @@ export const DigitalCredential: React.FC = () => {
   const handleShareLinkedIn = () => {
     const text = encodeURIComponent(`I am proud to showcase my official DevFest 2026 Digital Credential from GDG Cloud Toronto! Verified knowledge across Multimodal AI, Agentic Systems, and Google Cloud.`);
     const url = encodeURIComponent(credentialUrl);
-    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}&summary=${text}`, '_blank');
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}&summary=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

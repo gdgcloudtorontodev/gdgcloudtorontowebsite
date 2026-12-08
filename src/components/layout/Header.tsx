@@ -22,8 +22,7 @@ import {
   ExternalLink, 
   Users, 
   Activity,
-  Mail,
-  GraduationCap
+  Mail
 } from 'lucide-react';
 import { YoutubeIcon, InstagramIcon } from '../ui/BrandIcons';
 import { SponsorTicker } from './SponsorTicker';
@@ -55,11 +54,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   const navLinks: { label: string; href: string; icon: any; highlight?: boolean }[] = [
     { label: 'Agenda 2026', href: '#schedule', icon: Calendar },
-    { label: 'Speakers', href: '#speakers', icon: Zap },
+    { label: 'Speakers', href: '#confirmed-speakers', icon: Zap },
     { label: 'Sponsors', href: '#sponsors', icon: Building2 },
     { label: 'Meet Team', href: '#team', icon: Users },
-    { label: 'Certificate', href: '#my-certificate', icon: FileCheck },
-    { label: 'Non-DevFest Certs', href: '#non-devfest-certificates', icon: GraduationCap },
+    { label: 'Certificates', href: '#my-certificate', icon: FileCheck },
     { label: 'Awards & Recognition', href: '#awards-recognitions', icon: Award },
   ];
 
@@ -75,11 +73,6 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="bg-[#202124] text-white text-[11px] font-medium py-1 px-4 tracking-wide">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-google-blue-light font-mono">
-              <span className="w-2 h-2 rounded-full bg-google-green animate-pulse"></span>
-              LIVE DIGITAL HQ
-            </span>
-            <span className="hidden sm:inline text-gray-400">|</span>
             <span className="hidden sm:inline text-gray-300">
               {EVENT_DATA.dates.display} • {EVENT_DATA.location.venue}
             </span>
@@ -126,24 +119,6 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
             <span className="text-gray-600 hidden sm:inline">•</span>
             <button
-              onClick={onOpenCertificatePortal}
-              className="text-gray-300 hover:text-white flex items-center gap-1 transition-colors font-medium"
-              title="Download Participant or Volunteer Certificate"
-            >
-              <FileCheck className="w-3 h-3 text-google-yellow" />
-              <span>DevFest Cert</span>
-            </button>
-            <span className="text-gray-600 hidden md:inline">•</span>
-            <a
-              href="#non-devfest-certificates"
-              className="text-gray-300 hover:text-white flex items-center gap-1 transition-colors font-medium hidden md:flex text-[11px]"
-              title="Download Certificate - Non DevFest Event/Workshop"
-            >
-              <GraduationCap className="w-3 h-3 text-google-green" />
-              <span>Workshop Cert</span>
-            </a>
-            <span className="text-gray-600">•</span>
-            <button
               onClick={onOpenCommandPalette}
               className="text-gray-300 hover:text-white flex items-center gap-1.5 font-mono text-[10px] bg-white/10 px-2 py-0.5 rounded border border-white/20 hover:border-google-blue transition-colors"
             >
@@ -160,13 +135,14 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Main Navbar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between min-h-[4rem] sm:min-h-[4.5rem] py-2 gap-3 sm:gap-4">
-          {/* Logo & Identity - Protected against crushing and wrapping */}
+          {/* Logo & Identity - Protected against crushing and overlapping */}
           <a href="#" className="flex items-center gap-2.5 sm:gap-3 group shrink-0 select-none">
-            <div className="flex items-center gap-1 bg-[#F1F3F4] p-1.5 sm:p-2 rounded-xl group-hover:bg-google-blue/10 transition-colors border border-[#DADCE0] shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-google-blue"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-google-red"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-google-yellow"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-google-green"></span>
+            <div className="w-10 h-10 sm:w-11 sm:h-11 bg-white p-1 rounded-xl group-hover:bg-google-blue/5 transition-colors border border-[#DADCE0] shadow-2xs shrink-0 flex items-center justify-center overflow-hidden">
+              <img
+                src="/images/gdg-cloud-toronto-logo.png"
+                alt="GDG Cloud Toronto Logo"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="whitespace-nowrap">
               <div className="flex items-center gap-1.5 sm:gap-2">
@@ -184,7 +160,7 @@ export const Header: React.FC<HeaderProps> = ({
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 overflow-x-auto no-scrollbar">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 min-w-0 overflow-x-auto no-scrollbar">
             {navLinks.map((item) => (
               <a
                 key={item.label}
@@ -355,22 +331,10 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span className="flex items-center gap-2">
                 <FileCheck className="w-4 h-4 text-google-blue" />
-                <span>DevFest Certificate (Participants & Volunteers)</span>
+                <span>Get my Certificate (Conference, Workshop, Volunteer, Speaker)</span>
               </span>
               <span>→</span>
             </button>
-
-            <a
-              href="#non-devfest-certificates"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-xl text-xs font-bold flex items-center justify-between border border-emerald-200"
-            >
-              <span className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-emerald-600" />
-                <span>Workshop Certificate (Non DevFest)</span>
-              </span>
-              <span>→</span>
-            </a>
 
             <a
               href={EVENT_DATA.callForSpeakers?.formUrl || 'https://docs.google.com/forms/d/e/1FAIpQLSevX5omJJKkgAZvVE5ZnNuGfqok0NtCjUYiQPKSSPdqIwB9vA/viewform'}

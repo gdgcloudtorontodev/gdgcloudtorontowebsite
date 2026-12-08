@@ -25,6 +25,9 @@ export const Speakers: React.FC = () => {
     'Keynote',
     'AI & Agents',
     'Cloud Architecture',
+    'Quantum & Compute',
+    'Infrastructure',
+    'Community',
   ];
 
   const filteredSpeakers = selectedCategory === 'ALL'

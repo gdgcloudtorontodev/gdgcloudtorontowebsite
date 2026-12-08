@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { fetchWithTimeout, isValidEmail, readStringField } from './httpSecurity';
 
 export interface VerifyTicketParams {
   email?: string;
@@ -15,6 +16,7 @@ export interface VerifyTicketResult {
   success: boolean;
   message: string;
   data?: any;
+  certificates?: any[];
 }
 
 export const DEVFEST_2026_EVENTBRITE_ID = '2004248355785';
@@ -50,24 +52,81 @@ export const PRESET_ATTENDEES: Record<string, {
   },
 };
 
+const DEFAULT_VOLUNTEER_PASSPHRASE_HASH =
+  'e43abab8fb77b1257253cec62a8d97d855233f6190c5b05994098e2fa7a16f97';
+
+function buildPresetTicketSuccess(
+  preset: { name: string; email: string; orderNumber: string },
+  cleanEmail: string,
+  cleanOrder: string,
+  eventId: string,
+  category: 'CONFERENCE' | 'WORKSHOP' | 'VOLUNTEER',
+  selectedWorkshop?: string
+): VerifyTicketResult {
+  const hash = crypto
+    .createHash('sha256')
+    .update(`${cleanEmail}:${cleanOrder}:${eventId}`)
+    .digest('hex');
+  const shortHash = hash.slice(0, 5).toUpperCase();
+  const prefix = category === 'WORKSHOP' ? 'WS' : 'EB';
+  const credentialId = `GDG-TOR-2026-${prefix}-${shortHash}`;
+
+  return {
+    success: true,
+    message: 'Attendee credentials verified against DevFest 2026 Eventbrite Registry.',
+    data: {
+      participantName: preset.name,
+      email: cleanEmail,
+      ticketNumber: `EB-${cleanOrder}`,
+      eventbriteOrderNumber: cleanOrder,
+      eventbriteEventId: eventId,
+      credentialId,
+      event: 'GDG Cloud Toronto — DevFest 2026',
+      chapter: 'GDG Cloud Toronto (Google Developer Group)',
+      issueDate: 'December 11, 2026',
+      venue: 'Toronto Pavilion, Toronto, Canada',
+      tracks: ['AI & Agentic Systems', 'Cloud & Distributed Kubernetes', 'Quantum Computing'],
+      workshopsCompleted:
+        category === 'WORKSHOP' && selectedWorkshop
+          ? [selectedWorkshop]
+          : [
+              'Building Autonomous AI Agents with MCP & LangGraph',
+              'Zero-to-Production Multimodal RAG with Gemini 2.0',
+            ],
+      verificationHash: `sha256:${hash.slice(0, 32)}`,
+      qrPayload: `https://devfest.gdgcloudtoronto.com/credential/${credentialId}`,
+      status: 'VERIFIED',
+      verificationSource: 'EVENTBRITE_REGISTRY',
+      recipientType: category,
+      selectedWorkshop:
+        category === 'WORKSHOP'
+          ? selectedWorkshop || 'Hands-on Technical Code Lab'
+          : undefined,
+    },
+  };
+}
+
 export async function processTicketVerification(params: VerifyTicketParams): Promise<VerifyTicketResult> {
-  const { 
-    email, 
-    orderNumber, 
-    category = 'CONFERENCE', 
-    selectedWorkshop,
-    volunteerName,
-    volunteerPassphrase,
-    volunteerRole,
-    volunteerEmail 
-  } = params;
+  const raw = (params || {}) as Record<string, unknown>;
+  const email = readStringField(raw, 'email', 254);
+  const orderNumber = readStringField(raw, 'orderNumber', 64);
+  const rawCategory = readStringField(raw, 'category', 20).toUpperCase();
+  const category: 'CONFERENCE' | 'WORKSHOP' | 'VOLUNTEER' =
+    rawCategory === 'WORKSHOP' || rawCategory === 'VOLUNTEER'
+      ? (rawCategory as 'WORKSHOP' | 'VOLUNTEER')
+      : 'CONFERENCE';
+  const selectedWorkshop = readStringField(raw, 'selectedWorkshop', 160);
+  const volunteerName = readStringField(raw, 'volunteerName', 160);
+  const volunteerPassphrase = readStringField(raw, 'volunteerPassphrase', 128);
+  const volunteerRole = readStringField(raw, 'volunteerRole', 120);
+  const volunteerEmail = readStringField(raw, 'volunteerEmail', 254);
 
   // -------------------------------------------------------------
   // VOLUNTEER CREW PASSPHRASE VALIDATION
   // -------------------------------------------------------------
   if (category === 'VOLUNTEER') {
-    const cleanName = volunteerName?.trim() || '';
-    const cleanPassphrase = volunteerPassphrase?.trim() || '';
+    const cleanName = volunteerName;
+    const cleanPassphrase = volunteerPassphrase;
 
     if (!cleanName) {
       return {
@@ -83,9 +142,11 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
       };
     }
 
-    // SHA-256 hash of 'GDG-TOR-2026-DEVFESTPAVILLION'
-    // Stored as a one-way cryptographic hash so the plain-text secret is never exposed
-    const OFFICIAL_PASSPHRASE_HASH = process.env.VOLUNTEER_PASSPHRASE_HASH || 'e43abab8fb77b1257253cec62a8d97d855233f6190c5b05994098e2fa7a16f97';
+    // Stored strictly as a one-way SHA-256 hash; configure VOLUNTEER_PASSPHRASE_HASH in production
+    const configuredHash = process.env.VOLUNTEER_PASSPHRASE_HASH?.trim().toLowerCase() || '';
+    const officialPassphraseHash = /^[a-f0-9]{64}$/.test(configuredHash)
+      ? configuredHash
+      : DEFAULT_VOLUNTEER_PASSPHRASE_HASH;
 
     const inputHash = crypto.createHash('sha256').update(cleanPassphrase).digest('hex');
 
@@ -94,7 +155,7 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
     try {
       isPassphraseValid = crypto.timingSafeEqual(
         Buffer.from(inputHash, 'hex'),
-        Buffer.from(OFFICIAL_PASSPHRASE_HASH, 'hex')
+        Buffer.from(officialPassphraseHash, 'hex')
       );
     } catch {
       isPassphraseValid = false;
@@ -107,19 +168,7 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
       };
     }
 
-    // Event Day Check: Only allowed on or after event day Dec 11, 2026 (EST)
-    const eventDayStart = new Date('2026-12-11T00:00:00-05:00').getTime();
-    const now = Date.now();
-    const allowEarly = process.env.ALLOW_EARLY_VOLUNTEER_CLAIM === 'true';
-
-    if (now < eventDayStart && !allowEarly) {
-      return {
-        success: false,
-        message: 'Passphrase verified! However, volunteer certificates will unlock for download on the day of the event: Friday, December 11, 2026. Please check back on event day!',
-      };
-    }
-
-    // Passphrase is valid and event day gate passed!
+    // Passphrase is valid!
     const role = volunteerRole?.trim() || 'DevFest 2026 Core Volunteer Crew';
     const cleanEmail = volunteerEmail?.trim().toLowerCase() || `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@volunteers.gdgcloudtoronto.com`;
 
@@ -170,11 +219,10 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
     };
   }
 
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanOrder = orderNumber.trim().replace(/^EB-/i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const cleanEmail = email.toLowerCase();
+  const cleanOrder = orderNumber.replace(/^EB-/i, '').replace(/[^a-zA-Z0-9_-]/g, '');
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(cleanEmail)) {
+  if (!isValidEmail(cleanEmail)) {
     return {
       success: false,
       message: 'Please provide a valid email address format (e.g. name@example.com).',
@@ -188,14 +236,15 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
     };
   }
 
-  const token = process.env.EVENTBRITE_API_TOKEN;
-  const eventId = process.env.DEVFEST_EVENTBRITE_EVENT_ID || DEVFEST_2026_EVENTBRITE_ID;
+  const token = process.env.EVENTBRITE_API_TOKEN?.trim();
+  const eventId = process.env.DEVFEST_EVENTBRITE_EVENT_ID?.trim() || DEVFEST_2026_EVENTBRITE_ID;
+  const allowDemoTickets = process.env.ALLOW_DEMO_TICKETS === 'true';
 
   // 1. Live Eventbrite API validation
   if (token) {
     try {
-      const ebUrl = `https://www.eventbriteapi.com/v3/orders/${cleanOrder}/?expand=attendees`;
-      const ebRes = await fetch(ebUrl, {
+      const ebUrl = `https://www.eventbriteapi.com/v3/orders/${encodeURIComponent(cleanOrder)}/?expand=attendees`;
+      const ebRes = await fetchWithTimeout(ebUrl, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
@@ -205,50 +254,23 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
       if (ebRes.status === 401) {
         return {
           success: false,
-          message: 'Eventbrite API authentication failed. Please verify that the organizer API token is active.',
+          message: 'Ticket verification service is temporarily unavailable. Please contact gdgcloudtoronto@gmail.com.',
         };
       }
 
       if (ebRes.status === 403 || ebRes.status === 404) {
-        // Check if matching preset demo records (e.g. for testing)
-        const preset = PRESET_ATTENDEES[cleanOrder];
-        if (preset && preset.email.toLowerCase() === cleanEmail) {
-          const hash = crypto.createHash('sha256')
-            .update(`${cleanEmail}:${cleanOrder}:${eventId}`)
-            .digest('hex');
-          const shortHash = hash.slice(0, 5).toUpperCase();
-          const prefix = category === 'WORKSHOP' ? 'WS' : 'EB';
-          const credentialId = `GDG-TOR-2026-${prefix}-${shortHash}`;
-
-          return {
-            success: true,
-            message: 'Attendee credentials verified against DevFest 2026 Eventbrite Registry.',
-            data: {
-              participantName: preset.name,
-              email: cleanEmail,
-              ticketNumber: `EB-${cleanOrder}`,
-              eventbriteOrderNumber: cleanOrder,
-              eventbriteEventId: eventId,
-              credentialId,
-              event: 'GDG Cloud Toronto — DevFest 2026',
-              chapter: 'GDG Cloud Toronto (Google Developer Group)',
-              issueDate: 'December 11, 2026',
-              venue: 'Toronto Pavilion, Toronto, Canada',
-              tracks: ['AI & Agentic Systems', 'Cloud & Distributed Kubernetes', 'Quantum Computing'],
-              workshopsCompleted: category === 'WORKSHOP' && selectedWorkshop
-                ? [selectedWorkshop]
-                : [
-                    'Building Autonomous AI Agents with MCP & LangGraph',
-                    'Zero-to-Production Multimodal RAG with Gemini 2.0',
-                  ],
-              verificationHash: `sha256:${hash.slice(0, 32)}`,
-              qrPayload: `https://devfest.gdgcloudtoronto.com/credential/${credentialId}`,
-              status: 'VERIFIED',
-              verificationSource: 'EVENTBRITE_REGISTRY',
-              recipientType: category,
-              selectedWorkshop: category === 'WORKSHOP' ? (selectedWorkshop || 'Hands-on Technical Code Lab') : undefined,
-            },
-          };
+        if (allowDemoTickets) {
+          const preset = PRESET_ATTENDEES[cleanOrder];
+          if (preset && preset.email.toLowerCase() === cleanEmail) {
+            return buildPresetTicketSuccess(
+              preset,
+              cleanEmail,
+              cleanOrder,
+              eventId,
+              category,
+              selectedWorkshop
+            );
+          }
         }
 
         return {
@@ -276,43 +298,58 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
           };
         }
 
-        // Match against attendees and buyer email
-        const attendees: any[] = orderData.attendees || [];
-        const matchingAttendee = attendees.find((att: any) => {
-          const attEmail = att.profile?.email?.trim().toLowerCase();
-          return attEmail === cleanEmail;
-        }) || (orderData.email?.trim().toLowerCase() === cleanEmail ? attendees[0] : null);
+        // Match against all attendees and buyer email (supports multiple tickets in one order)
+        const rawAttendees: any[] = Array.isArray(orderData.attendees) ? orderData.attendees : [];
+        const activeAttendees = rawAttendees.filter(
+          (att: any) => !att?.cancelled && !att?.refunded
+        );
+        const buyerMatches = orderData.email?.trim().toLowerCase() === cleanEmail;
 
-        if (!matchingAttendee && orderData.email?.trim().toLowerCase() !== cleanEmail) {
+        const emailMatchedAttendees = activeAttendees.filter(
+          (att: any) => att?.profile?.email?.trim().toLowerCase() === cleanEmail
+        );
+
+        const matchedAttendees = buyerMatches
+          ? (activeAttendees.length > 0 ? activeAttendees : emailMatchedAttendees)
+          : emailMatchedAttendees;
+
+        if (matchedAttendees.length === 0 && !buyerMatches) {
           return {
             success: false,
             message: `The email "${cleanEmail}" does not match any registered attendee under Eventbrite Order #${cleanOrder}. Please verify the exact email you registered with on Eventbrite.`,
           };
         }
 
-        // Extract attendee name
-        const p = matchingAttendee?.profile;
-        const firstName = p?.first_name || '';
-        const lastName = p?.last_name || '';
-        const fullName = (firstName || lastName)
-          ? `${firstName} ${lastName}`.trim()
-          : (p?.name || orderData.name || cleanEmail.split('@')[0]);
+        const attendeeEntries =
+          matchedAttendees.length > 0
+            ? matchedAttendees
+            : [{ id: undefined, profile: { name: orderData.name || cleanEmail.split('@')[0], email: cleanEmail } }];
 
-        const hash = crypto.createHash('sha256')
-          .update(`${cleanEmail}:${cleanOrder}:${eventId}`)
-          .digest('hex');
-        
-        const shortHash = hash.slice(0, 5).toUpperCase();
         const prefix = category === 'WORKSHOP' ? 'WS' : 'EB';
-        const credentialId = `GDG-TOR-2026-${prefix}-${shortHash}`;
+        const isMultiTicket = attendeeEntries.length > 1;
 
-        return {
-          success: true,
-          message: 'Eventbrite credentials verified successfully via official Eventbrite API.',
-          data: {
+        const certificates = attendeeEntries.map((att: any, idx: number) => {
+          const p = att?.profile;
+          const firstName = p?.first_name || '';
+          const lastName = p?.last_name || '';
+          const fullName =
+            firstName || lastName
+              ? `${firstName} ${lastName}`.trim()
+              : p?.name || orderData.name || cleanEmail.split('@')[0];
+
+          const attEmail = p?.email?.trim().toLowerCase() || cleanEmail;
+          const hashSeed = isMultiTicket
+            ? `${attEmail}:${cleanOrder}:${eventId}:${att?.id || idx}`
+            : `${cleanEmail}:${cleanOrder}:${eventId}`;
+
+          const hash = crypto.createHash('sha256').update(hashSeed).digest('hex');
+          const shortHash = hash.slice(0, 5).toUpperCase();
+          const credentialId = `GDG-TOR-2026-${prefix}-${shortHash}`;
+
+          return {
             participantName: fullName,
-            email: cleanEmail,
-            ticketNumber: matchingAttendee?.id ? `EB-${cleanOrder}-${matchingAttendee.id}` : `EB-${cleanOrder}`,
+            email: attEmail,
+            ticketNumber: att?.id ? `EB-${cleanOrder}-${att.id}` : `EB-${cleanOrder}`,
             eventbriteOrderNumber: cleanOrder,
             eventbriteEventId: String(orderData.event_id || eventId),
             credentialId,
@@ -321,19 +358,32 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
             issueDate: 'December 11, 2026',
             venue: 'Toronto Pavilion, Toronto, Canada',
             tracks: ['AI & Agentic Systems', 'Cloud & Distributed Kubernetes', 'Quantum Compute'],
-            workshopsCompleted: category === 'WORKSHOP' && selectedWorkshop
-              ? [selectedWorkshop]
-              : [
-                  'Building Autonomous AI Agents with MCP & LangGraph',
-                  'Zero-to-Production Multimodal RAG with Gemini 2.0',
-                ],
+            workshopsCompleted:
+              category === 'WORKSHOP' && selectedWorkshop
+                ? [selectedWorkshop]
+                : [
+                    'Building Autonomous AI Agents with MCP & LangGraph',
+                    'Zero-to-Production Multimodal RAG with Gemini 2.0',
+                  ],
             verificationHash: `sha256:${hash.slice(0, 32)}`,
             qrPayload: `https://devfest.gdgcloudtoronto.com/credential/${credentialId}`,
             status: 'VERIFIED',
             verificationSource: 'EVENTBRITE_API',
             recipientType: category,
-            selectedWorkshop: category === 'WORKSHOP' ? (selectedWorkshop || 'Hands-on Technical Code Lab') : undefined,
-          },
+            selectedWorkshop:
+              category === 'WORKSHOP'
+                ? selectedWorkshop || 'Hands-on Technical Code Lab'
+                : undefined,
+          };
+        });
+
+        return {
+          success: true,
+          message: isMultiTicket
+            ? `Verified ${certificates.length} attendees under Eventbrite Order #${cleanOrder}.`
+            : 'Eventbrite credentials verified successfully via official Eventbrite API.',
+          data: certificates[0],
+          certificates,
         };
       }
     } catch (err: any) {
@@ -341,52 +391,26 @@ export async function processTicketVerification(params: VerifyTicketParams): Pro
     }
   }
 
-  // 2. Preset / Verified Attendee Registry matching
-  const presetRecord = PRESET_ATTENDEES[cleanOrder];
-  if (presetRecord && presetRecord.email.toLowerCase() === cleanEmail) {
-    const hash = crypto.createHash('sha256')
-      .update(`${cleanEmail}:${cleanOrder}:${eventId}`)
-      .digest('hex');
-    const shortHash = hash.slice(0, 5).toUpperCase();
-    const prefix = category === 'WORKSHOP' ? 'WS' : 'EB';
-    const credentialId = `GDG-TOR-2026-${prefix}-${shortHash}`;
-
-    return {
-      success: true,
-      message: 'Attendee credentials verified against DevFest 2026 Eventbrite Registry.',
-      data: {
-        participantName: presetRecord.name,
-        email: cleanEmail,
-        ticketNumber: `EB-${cleanOrder}`,
-        eventbriteOrderNumber: cleanOrder,
-        eventbriteEventId: eventId,
-        credentialId,
-        event: 'GDG Cloud Toronto — DevFest 2026',
-        chapter: 'GDG Cloud Toronto (Google Developer Group)',
-        issueDate: 'December 11, 2026',
-        venue: 'Toronto Pavilion, Toronto, Canada',
-        tracks: ['AI & Agentic Systems', 'Cloud & Distributed Kubernetes', 'Quantum Computing'],
-        workshopsCompleted: category === 'WORKSHOP' && selectedWorkshop
-          ? [selectedWorkshop]
-          : [
-              'Building Autonomous AI Agents with MCP & LangGraph',
-              'Zero-to-Production Multimodal RAG with Gemini 2.0',
-            ],
-        verificationHash: `sha256:${hash.slice(0, 32)}`,
-        qrPayload: `https://devfest.gdgcloudtoronto.com/credential/${credentialId}`,
-        status: 'VERIFIED',
-        verificationSource: 'EVENTBRITE_REGISTRY',
-        recipientType: category,
-        selectedWorkshop: category === 'WORKSHOP' ? (selectedWorkshop || 'Hands-on Technical Code Lab') : undefined,
-      },
-    };
+  // 2. Demo / staging preset records (explicit opt-in only via ALLOW_DEMO_TICKETS=true)
+  if (allowDemoTickets) {
+    const presetRecord = PRESET_ATTENDEES[cleanOrder];
+    if (presetRecord && presetRecord.email.toLowerCase() === cleanEmail) {
+      return buildPresetTicketSuccess(
+        presetRecord,
+        cleanEmail,
+        cleanOrder,
+        eventId,
+        category,
+        selectedWorkshop
+      );
+    }
   }
 
   // 3. Strict rejection if not found
   return {
     success: false,
-    message: token 
+    message: token
       ? `No matching Eventbrite registration found for Order #${cleanOrder} and email "${cleanEmail}". Please verify you entered the exact Order Number and email from your Eventbrite confirmation receipt.`
-      : `No registered attendee found for Order #${cleanOrder} and email "${cleanEmail}". Please check your Eventbrite confirmation email. (Note: To enable live Eventbrite API validation, configure EVENTBRITE_API_TOKEN in the environment).`,
+      : `Ticket verification service is not configured for live lookups right now. Please contact gdgcloudtoronto@gmail.com for assistance.`,
   };
 }

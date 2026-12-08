@@ -76,12 +76,13 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
           {/* Col 1 */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex items-center gap-1 bg-neutral-800 p-1.5 rounded-lg border border-neutral-700">
-                <span className="w-2 h-2 rounded-full bg-google-blue"></span>
-                <span className="w-2 h-2 rounded-full bg-google-red"></span>
-                <span className="w-2 h-2 rounded-full bg-google-yellow"></span>
-                <span className="w-2 h-2 rounded-full bg-google-green"></span>
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="w-9 h-9 bg-white p-1 rounded-xl border border-neutral-700 shrink-0 flex items-center justify-center overflow-hidden">
+                <img
+                  src="/images/gdg-cloud-toronto-logo.png"
+                  alt="GDG Cloud Toronto Logo"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <span className="font-bold text-white text-sm">GDG Cloud Toronto</span>
             </div>
