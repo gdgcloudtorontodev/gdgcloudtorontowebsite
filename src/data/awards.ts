@@ -1,4 +1,4 @@
-import { Award } from '../types';
+import { Award, PrizeWinner } from '../types';
 
 export const COMMUNITY_AWARDS: Award[] = [
   {
@@ -15,3 +15,5 @@ export const COMMUNITY_AWARDS: Award[] = [
     recipient2025: 'GDG Cloud Toronto (Presented by Google)',
   },
 ];
+
+export const PRIZE_WINNERS: PrizeWinner[] = [];
